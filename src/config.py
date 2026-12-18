@@ -1,0 +1,158 @@
+"""Central configuration for paths, data cleaning, and temporal splits."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional, Tuple
+
+
+@dataclass
+class PathConfig:
+    """Paths for raw Google Drive inputs and processed outputs."""
+
+    raw_dir: Path = Path("/content/drive/MyDrive/doan")
+    processed_dir: Path = Path("/content/drive/MyDrive/doan_processed")
+
+    purchase_glob: str = "sales_pers.purchase_history_daily_chunk_*.parquet"
+    item_glob: str = "sales_pers.item_chunk_*.parquet"
+    user_glob: str = "sales_pers.user_chunk_*.parquet"
+    jan2025_filename: str = "01-2025.pkl"
+    groundtruth_filename: str = "final_groundtruth.pkl"
+    raw_subdir: str = "giaodich2024"
+
+    @property
+    def raw_2024_dir(self) -> Path:
+        return Path(self.raw_dir) / self.raw_subdir
+
+    @property
+    def jan2025_path(self) -> Path:
+        return Path(self.raw_dir) / self.jan2025_filename
+
+    @property
+    def groundtruth_path(self) -> Path:
+        return Path(self.raw_dir) / self.groundtruth_filename
+
+    @property
+    def purchases_clean_path(self) -> Path:
+        return Path(self.processed_dir) / "purchases_clean.parquet"
+
+    @property
+    def items_clean_path(self) -> Path:
+        return Path(self.processed_dir) / "items_clean.parquet"
+
+    @property
+    def users_clean_path(self) -> Path:
+        return Path(self.processed_dir) / "users_clean.parquet"
+
+    @property
+    def id_mappings_path(self) -> Path:
+        return Path(self.processed_dir) / "id_mappings.pkl"
+
+    @property
+    def data_report_path(self) -> Path:
+        return Path(self.processed_dir) / "data_report.json"
+
+    @property
+    def splits_dir(self) -> Path:
+        return Path(self.processed_dir) / "splits"
+
+    @property
+    def split_report_path(self) -> Path:
+        return self.splits_dir / "split_report.json"
+
+    def ensure_dirs(self) -> None:
+        Path(self.processed_dir).mkdir(parents=True, exist_ok=True)
+        self.splits_dir.mkdir(parents=True, exist_ok=True)
+
+
+@dataclass
+class CleaningConfig:
+    """Rules and constants for Step 1 (Data Engineering & Cleaning)."""
+
+    min_date_key: int = 20240101
+    max_date_key: int = 20241231
+    valid_event_type: str = "Purchase"
+    unknown_label: str = "UNKNOWN"
+    unknown_tokens: Tuple[str, ...] = (
+        "",
+        "Không xác định",
+        "không xác định",
+        "KHÔNG XÁC ĐỊNH",
+        "None",
+        "null",
+        "NULL",
+        "nan",
+        "NaN",
+        "N/A",
+        "n/a",
+    )
+    # Optional upper cap for extreme wholesale quantities. Kept None by default
+    # so the first run reports quantiles without silently altering values.
+    quantity_cap: Optional[int] = None
+    # Note: Do NOT drop sale_status == 0. ~16.5% of sampled groundtruth purchases
+    # belong to items with sale_status == 0; keep it as a feature for Stage 2.
+    drop_inactive_items: bool = False
+    parquet_compression: str = "snappy"
+
+
+@dataclass
+class SplitWindow:
+    """Single temporal window defined by inclusive YYYYMMDD date_key bounds."""
+
+    name: str
+    hist_start: int
+    hist_end: int
+    label_start: Optional[int] = None
+    label_end: Optional[int] = None
+    use_external_groundtruth: bool = False
+
+    @property
+    def cutoff_date(self) -> int:
+        return self.hist_end
+
+
+@dataclass
+class SplitConfig:
+    """Three-window temporal split matching the two-stage baseline design.
+
+    If `final_groundtruth.pkl` is verified to represent 02/2025 instead of
+    01/2025, shift each window forward by 1 month here.
+    """
+
+    train: SplitWindow = field(
+        default_factory=lambda: SplitWindow(
+            name="train",
+            hist_start=20240101,
+            hist_end=20241031,
+            label_start=20241101,
+            label_end=20241130,
+        )
+    )
+    val: SplitWindow = field(
+        default_factory=lambda: SplitWindow(
+            name="val",
+            hist_start=20240101,
+            hist_end=20241130,
+            label_start=20241201,
+            label_end=20241231,
+        )
+    )
+    test: SplitWindow = field(
+        default_factory=lambda: SplitWindow(
+            name="test",
+            hist_start=20240101,
+            hist_end=20241231,
+            use_external_groundtruth=True,
+        )
+    )
+    parquet_compression: str = "snappy"
+
+    def all_windows(self) -> Tuple[SplitWindow, SplitWindow, SplitWindow]:
+        return (self.train, self.val, self.test)
+
+    def get(self, name: str) -> SplitWindow:
+        mapping = {"train": self.train, "val": self.val, "test": self.test}
+        if name not in mapping:
+            raise ValueError(f"Unknown split name '{name}'. Expected one of {list(mapping)}.")
+        return mapping[name]
