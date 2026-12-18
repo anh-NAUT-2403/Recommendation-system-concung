@@ -71,7 +71,8 @@ class CleaningConfig:
     """Rules and constants for Step 1 (Data Engineering & Cleaning)."""
 
     min_date_key: int = 20240101
-    max_date_key: int = 20241231
+    max_date_key: int = 20250131
+    include_jan2025: bool = True
     valid_event_type: str = "Purchase"
     unknown_label: str = "UNKNOWN"
     unknown_tokens: Tuple[str, ...] = (
@@ -114,35 +115,36 @@ class SplitWindow:
 
 @dataclass
 class SplitConfig:
-    """Three-window temporal split matching the two-stage baseline design.
+    """Three-window temporal split matching the verified 13-month history.
 
-    If `final_groundtruth.pkl` is verified to represent 02/2025 instead of
-    01/2025, shift each window forward by 1 month here.
+    Verified via `01-2025.pkl` vs `final_groundtruth.pkl` (only 52.64% user
+    overlap): `01-2025.pkl` is the latest history month and `final_groundtruth.pkl`
+    represents February 2025.
     """
 
     train: SplitWindow = field(
         default_factory=lambda: SplitWindow(
             name="train",
             hist_start=20240101,
-            hist_end=20241031,
-            label_start=20241101,
-            label_end=20241130,
+            hist_end=20241130,
+            label_start=20241201,
+            label_end=20241231,
         )
     )
     val: SplitWindow = field(
         default_factory=lambda: SplitWindow(
             name="val",
             hist_start=20240101,
-            hist_end=20241130,
-            label_start=20241201,
-            label_end=20241231,
+            hist_end=20241231,
+            label_start=20250101,
+            label_end=20250131,
         )
     )
     test: SplitWindow = field(
         default_factory=lambda: SplitWindow(
             name="test",
             hist_start=20240101,
-            hist_end=20241231,
+            hist_end=20250131,
             use_external_groundtruth=True,
         )
     )

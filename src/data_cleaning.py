@@ -229,103 +229,82 @@ def clean_users(
     return df, stats
 
 
-def clean_purchases(
-    paths: PathConfig, cfg: CleaningConfig, show_progress: bool = True
-) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-    """Load all daily purchase chunks, filter invalid rows, and aggregate per day.
-
-    Prunes columns and casts Decimal -> float32 per chunk before concatenating
-    so peak RAM stays low even when processing all 72 files together.
-    """
-    files = _sorted_glob(paths.raw_2024_dir, paths.purchase_glob)
-    cleaned_chunks: List[pd.DataFrame] = []
-
-    raw_rows = 0
-    dropped_deleted = 0
-    dropped_event_type = 0
-    dropped_invalid_id = 0
-    dropped_invalid_qty_price = 0
-    dropped_out_of_date = 0
-
-    iterator = tqdm(files, desc="Reading purchase chunks") if show_progress else files
-    for f in iterator:
-        chunk = pd.read_parquet(f, columns=PURCHASE_READ_COLS)
-        raw_rows += len(chunk)
-
-        # 1. Status & event_type
-        mask_active = chunk["is_deleted"] == False  # noqa: E712
-        dropped_deleted += int((~mask_active).sum())
-        chunk = chunk.loc[mask_active]
-
-        mask_event = chunk["event_type"] == cfg.valid_event_type
-        dropped_event_type += int((~mask_event).sum())
-        chunk = chunk.loc[mask_event].copy()
-        chunk.drop(columns=["is_deleted", "event_type"], inplace=True)
-
-        if chunk.empty:
-            continue
-
-        # 2. Type casting
-        chunk["customer_id"] = pd.to_numeric(chunk["customer_id"], errors="coerce")
-        chunk["item_id"] = _clean_item_id(chunk["item_id"])
-        mask_valid_id = (
-            chunk["customer_id"].notna()
-            & chunk["item_id"].notna()
-            & (chunk["item_id"] != "")
-        )
-        dropped_invalid_id += int((~mask_valid_id).sum())
-        chunk = chunk.loc[mask_valid_id].copy()
-        if chunk.empty:
-            continue
-
-        chunk["customer_id"] = chunk["customer_id"].astype(np.int32)
-        chunk["date_key"] = pd.to_numeric(chunk["date_key"], errors="coerce").astype(np.int32)
-        chunk["timestamp"] = pd.to_numeric(chunk["timestamp"], errors="coerce").astype(np.int64)
-        chunk["quantity"] = pd.to_numeric(chunk["quantity"], errors="coerce")
-        chunk["price"] = _to_float32(chunk["price"])
-        chunk["discount"] = _to_float32(chunk["discount"]).fillna(np.float32(0.0))
-        chunk["location"] = (
-            pd.to_numeric(chunk["location"], errors="coerce").fillna(-1).astype(np.int32)
-        )
-        chunk["channel"] = (
-            chunk["channel"].astype("string").str.strip().fillna(cfg.unknown_label)
-        )
-
-        # 3. Valid quantity & price
-        mask_qp = (
-            chunk["quantity"].notna()
-            & (chunk["quantity"] > 0)
-            & chunk["price"].notna()
-            & (chunk["price"] >= 0)
-        )
-        dropped_invalid_qty_price += int((~mask_qp).sum())
-        chunk = chunk.loc[mask_qp].copy()
-        if chunk.empty:
-            continue
-        chunk["quantity"] = chunk["quantity"].astype(np.int32)
-
-        # 4. Date range
-        mask_date = (chunk["date_key"] >= cfg.min_date_key) & (
-            chunk["date_key"] <= cfg.max_date_key
-        )
-        dropped_out_of_date += int((~mask_date).sum())
-        chunk = chunk.loc[mask_date]
-        if not chunk.empty:
-            cleaned_chunks.append(chunk)
-
-    if not cleaned_chunks:
-        raise ValueError("No valid purchase rows remained after filtering.")
-
-    df = pd.concat(cleaned_chunks, ignore_index=True)
-    del cleaned_chunks
-
-    rows_before_agg = len(df)
-    qty_quantiles_raw = {
-        str(q): float(df["quantity"].quantile(q)) for q in (0.5, 0.9, 0.99, 0.999, 1.0)
+def _clean_purchase_chunk(
+    chunk: pd.DataFrame, cfg: CleaningConfig
+) -> Tuple[pd.DataFrame, Dict[str, int]]:
+    """Filter and cast a single raw purchase chunk."""
+    counts = {
+        "raw_rows": int(len(chunk)),
+        "dropped_deleted": 0,
+        "dropped_event_type": 0,
+        "dropped_invalid_id": 0,
+        "dropped_invalid_qty_price": 0,
+        "dropped_out_of_date": 0,
     }
 
-    # 5. Aggregate duplicate (customer_id, date_key, item_id) into a single daily line
-    df.sort_values("timestamp", ascending=True, inplace=True)
+    # 1. Status & event_type
+    mask_active = chunk["is_deleted"] == False  # noqa: E712
+    counts["dropped_deleted"] = int((~mask_active).sum())
+    chunk = chunk.loc[mask_active]
+
+    mask_event = chunk["event_type"] == cfg.valid_event_type
+    counts["dropped_event_type"] = int((~mask_event).sum())
+    chunk = chunk.loc[mask_event].copy()
+    chunk.drop(columns=["is_deleted", "event_type"], inplace=True)
+    if chunk.empty:
+        return chunk, counts
+
+    # 2. Type casting
+    chunk["customer_id"] = pd.to_numeric(chunk["customer_id"], errors="coerce")
+    chunk["item_id"] = _clean_item_id(chunk["item_id"])
+    mask_valid_id = (
+        chunk["customer_id"].notna()
+        & chunk["item_id"].notna()
+        & (chunk["item_id"] != "")
+    )
+    counts["dropped_invalid_id"] = int((~mask_valid_id).sum())
+    chunk = chunk.loc[mask_valid_id].copy()
+    if chunk.empty:
+        return chunk, counts
+
+    chunk["customer_id"] = chunk["customer_id"].astype(np.int32)
+    chunk["date_key"] = pd.to_numeric(chunk["date_key"], errors="coerce").astype(np.int32)
+    chunk["timestamp"] = pd.to_numeric(chunk["timestamp"], errors="coerce").astype(np.int64)
+    chunk["quantity"] = pd.to_numeric(chunk["quantity"], errors="coerce")
+    chunk["price"] = _to_float32(chunk["price"])
+    chunk["discount"] = _to_float32(chunk["discount"]).fillna(np.float32(0.0))
+    chunk["location"] = (
+        pd.to_numeric(chunk["location"], errors="coerce").fillna(-1).astype(np.int32)
+    )
+    chunk["channel"] = (
+        chunk["channel"].astype("string").str.strip().fillna(cfg.unknown_label)
+    )
+
+    # 3. Valid quantity & price
+    mask_qp = (
+        chunk["quantity"].notna()
+        & (chunk["quantity"] > 0)
+        & chunk["price"].notna()
+        & (chunk["price"] >= 0)
+    )
+    counts["dropped_invalid_qty_price"] = int((~mask_qp).sum())
+    chunk = chunk.loc[mask_qp].copy()
+    if chunk.empty:
+        return chunk, counts
+    chunk["quantity"] = chunk["quantity"].astype(np.int32)
+
+    # 4. Date range
+    mask_date = (chunk["date_key"] >= cfg.min_date_key) & (
+        chunk["date_key"] <= cfg.max_date_key
+    )
+    counts["dropped_out_of_date"] = int((~mask_date).sum())
+    chunk = chunk.loc[mask_date]
+    return chunk, counts
+
+
+def _aggregate_daily_purchases(df: pd.DataFrame, cfg: CleaningConfig) -> pd.DataFrame:
+    """Aggregate duplicate (customer_id, date_key, item_id) into a single daily line."""
+    df = df.sort_values("timestamp", ascending=True)
     agg = (
         df.groupby(["customer_id", "date_key", "item_id"], sort=False, as_index=False)
         .agg(
@@ -337,8 +316,6 @@ def clean_purchases(
             location=("location", "first"),
         )
     )
-    del df
-
     agg["customer_id"] = agg["customer_id"].astype(np.int32)
     agg["date_key"] = agg["date_key"].astype(np.int32)
     agg["quantity"] = agg["quantity"].astype(np.int32)
@@ -351,15 +328,67 @@ def clean_purchases(
     agg["channel"] = _normalize_categorical(
         agg["channel"], cfg.unknown_tokens, cfg.unknown_label
     )
+    return agg
+
+
+def clean_purchases(
+    paths: PathConfig, cfg: CleaningConfig, show_progress: bool = True
+) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    """Load all daily purchase chunks (plus optional 01-2025.pkl) and aggregate per day.
+
+    Prunes columns and casts Decimal -> float32 per chunk before concatenating
+    so peak RAM stays low even when processing all 72 files together.
+    """
+    files = _sorted_glob(paths.raw_2024_dir, paths.purchase_glob)
+    cleaned_chunks: List[pd.DataFrame] = []
+
+    totals = {
+        "raw_rows": 0,
+        "dropped_deleted": 0,
+        "dropped_event_type": 0,
+        "dropped_invalid_id": 0,
+        "dropped_invalid_qty_price": 0,
+        "dropped_out_of_date": 0,
+    }
+
+    iterator = tqdm(files, desc="Reading purchase chunks") if show_progress else files
+    for f in iterator:
+        chunk, counts = _clean_purchase_chunk(pd.read_parquet(f, columns=PURCHASE_READ_COLS), cfg)
+        for k, v in counts.items():
+            totals[k] += v
+        if not chunk.empty:
+            cleaned_chunks.append(chunk)
+
+    included_jan2025 = False
+    if cfg.include_jan2025 and paths.jan2025_path.exists():
+        print(f"Including {paths.jan2025_path.name} into purchase history...")
+        jan_raw = pd.read_pickle(paths.jan2025_path)[PURCHASE_READ_COLS]
+        jan_chunk, counts = _clean_purchase_chunk(jan_raw, cfg)
+        del jan_raw
+        for k, v in counts.items():
+            totals[k] += v
+        if not jan_chunk.empty:
+            cleaned_chunks.append(jan_chunk)
+            included_jan2025 = True
+
+    if not cleaned_chunks:
+        raise ValueError("No valid purchase rows remained after filtering.")
+
+    df = pd.concat(cleaned_chunks, ignore_index=True)
+    del cleaned_chunks
+
+    rows_before_agg = len(df)
+    qty_quantiles_raw = {
+        str(q): float(df["quantity"].quantile(q)) for q in (0.5, 0.9, 0.99, 0.999, 1.0)
+    }
+
+    agg = _aggregate_daily_purchases(df, cfg)
+    del df
 
     stats: Dict[str, Any] = {
-        "n_files": len(files),
-        "raw_rows": int(raw_rows),
-        "dropped_deleted": int(dropped_deleted),
-        "dropped_event_type": int(dropped_event_type),
-        "dropped_invalid_id": int(dropped_invalid_id),
-        "dropped_invalid_qty_price": int(dropped_invalid_qty_price),
-        "dropped_out_of_date": int(dropped_out_of_date),
+        "n_files_2024": len(files),
+        "included_jan2025": included_jan2025,
+        **totals,
         "rows_before_daily_agg": int(rows_before_agg),
         "merged_duplicate_daily_rows": int(rows_before_agg - len(agg)),
         "clean_rows": int(len(agg)),
@@ -592,4 +621,160 @@ def run_all(
         raise RuntimeError(f"One or more core sanity checks failed: {sanity['checks']}")
 
     print(f"\nSaved cleaned outputs to: {paths.processed_dir}")
+    return report
+
+
+def append_jan2025(
+    paths: Optional[PathConfig] = None,
+    cfg: Optional[CleaningConfig] = None,
+    jan2025_start_key: int = 20250101,
+) -> Dict[str, Any]:
+    """Fast, idempotent append of `01-2025.pkl` into existing `purchases_clean.parquet`.
+
+    Reuses already-cleaned 2024 artifacts so you do not have to re-read all 72
+    raw 2024 chunks on Colab (~15-30s instead of ~9 min). Safe to re-run: any
+    existing rows with `date_key >= jan2025_start_key` are dropped first.
+    """
+    paths = paths or PathConfig()
+    cfg = cfg or CleaningConfig()
+
+    for required in (
+        paths.purchases_clean_path,
+        paths.items_clean_path,
+        paths.users_clean_path,
+        paths.id_mappings_path,
+        paths.jan2025_path,
+    ):
+        if not Path(required).exists():
+            raise FileNotFoundError(
+                f"Required file missing for append_jan2025: {required}. "
+                "Run `run_all()` first if 2024 data has not been cleaned yet."
+            )
+
+    print("[1/4] Loading existing cleaned artifacts...")
+    purchases_2024 = pd.read_parquet(paths.purchases_clean_path)
+    items = pd.read_parquet(paths.items_clean_path)
+    users = pd.read_parquet(paths.users_clean_path)
+    with open(paths.id_mappings_path, "rb") as f:
+        id_mappings = pickle.load(f)
+
+    # Idempotency: drop any prior >= 20250101 rows before re-appending
+    removed_existing = int((purchases_2024["date_key"] >= jan2025_start_key).sum())
+    if removed_existing > 0:
+        purchases_2024 = purchases_2024.loc[
+            purchases_2024["date_key"] < jan2025_start_key
+        ].copy()
+        print(f"  Removed {removed_existing:,} previously appended >= {jan2025_start_key} rows.")
+
+    print(f"[2/4] Reading & cleaning {paths.jan2025_path.name}...")
+    jan_raw = pd.read_pickle(paths.jan2025_path)[PURCHASE_READ_COLS]
+    jan_chunk, jan_counts = _clean_purchase_chunk(jan_raw, cfg)
+    del jan_raw
+    jan_chunk = jan_chunk.loc[jan_chunk["date_key"] >= jan2025_start_key].copy()
+    if jan_chunk.empty:
+        raise ValueError(f"No valid rows >= {jan2025_start_key} found in {paths.jan2025_path}.")
+
+    jan_rows_before_agg = len(jan_chunk)
+    jan_agg = _aggregate_daily_purchases(jan_chunk, cfg)
+    del jan_chunk
+
+    print("[3/4] Updating ID mappings & concatenating...")
+    item2idx: Dict[str, int] = id_mappings["item2idx"]
+    idx2item: Dict[int, str] = id_mappings["idx2item"]
+    user2idx: Dict[int, int] = id_mappings["user2idx"]
+    idx2user: Dict[int, int] = id_mappings["idx2user"]
+
+    new_items = sorted(set(jan_agg["item_id"].astype(str).unique()) - set(item2idx.keys()))
+    for item_id in new_items:
+        new_idx = len(item2idx)
+        item2idx[item_id] = new_idx
+        idx2item[new_idx] = item_id
+
+    new_users = sorted(set(int(u) for u in jan_agg["customer_id"].unique()) - set(user2idx.keys()))
+    for cust_id in new_users:
+        new_idx = len(user2idx)
+        user2idx[cust_id] = new_idx
+        idx2user[new_idx] = cust_id
+
+    id_mappings["n_items"] = len(item2idx)
+    id_mappings["n_users"] = len(user2idx)
+
+    jan_agg["item_idx"] = jan_agg["item_id"].astype(str).map(item2idx).astype(np.int32)
+    jan_agg.drop(columns=["item_id"], inplace=True)
+    jan_agg = jan_agg[purchases_2024.columns.tolist()]
+
+    # Align categorical `channel` categories so concat preserves category dtype
+    all_channels = sorted(
+        set(purchases_2024["channel"].cat.categories.tolist())
+        | set(jan_agg["channel"].cat.categories.tolist())
+    )
+    purchases_2024["channel"] = purchases_2024["channel"].cat.set_categories(all_channels)
+    jan_agg["channel"] = jan_agg["channel"].cat.set_categories(all_channels)
+
+    combined = pd.concat([purchases_2024, jan_agg], ignore_index=True)
+    n_rows_2024 = len(purchases_2024)
+    n_rows_jan = len(jan_agg)
+    del purchases_2024, jan_agg
+
+    print("[4/4] Running sanity checks & saving updated artifacts...")
+    sanity = run_sanity_checks(
+        purchases=combined,
+        items=items,
+        users=users,
+        id_mappings=id_mappings,
+        cfg=cfg,
+        groundtruth_path=paths.groundtruth_path,
+    )
+
+    combined.to_parquet(
+        paths.purchases_clean_path, index=False, compression=cfg.parquet_compression
+    )
+    with open(paths.id_mappings_path, "wb") as f:
+        pickle.dump(id_mappings, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+    report: Dict[str, Any] = {}
+    if Path(paths.data_report_path).exists():
+        with open(paths.data_report_path, "r", encoding="utf-8") as f:
+            report = json.load(f)
+
+    report.setdefault("purchases", {})
+    report["purchases"].update(
+        {
+            "included_jan2025": True,
+            "rows_2024_clean": int(n_rows_2024),
+            "rows_jan2025_clean": int(n_rows_jan),
+            "clean_rows": int(len(combined)),
+            "n_unique_customers": int(combined["customer_id"].nunique()),
+            "n_unique_items": int(combined["item_idx"].nunique()),
+            "n_unique_baskets": int(
+                combined[["customer_id", "date_key"]].drop_duplicates().shape[0]
+            ),
+            "date_key_min": int(combined["date_key"].min()),
+            "date_key_max": int(combined["date_key"].max()),
+        }
+    )
+    report["jan2025_append"] = {
+        **jan_counts,
+        "rows_before_daily_agg": int(jan_rows_before_agg),
+        "clean_rows_appended": int(n_rows_jan),
+        "new_items_added_to_mapping": len(new_items),
+        "new_users_added_to_mapping": len(new_users),
+        "removed_prior_jan2025_rows": removed_existing,
+    }
+    report["mappings"] = {"n_items": id_mappings["n_items"], "n_users": id_mappings["n_users"]}
+    report["sanity"] = sanity
+
+    with open(paths.data_report_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+
+    print(
+        f"\nAppended {n_rows_jan:,} Jan-2025 rows -> total {len(combined):,} rows "
+        f"(new items: {len(new_items):,}, new users: {len(new_users):,})."
+    )
+    print("=== STEP 1 SANITY CHECKS (AFTER JAN 2025 APPEND) ===")
+    for name, passed in sanity["checks"].items():
+        print(f"  [{'PASS' if passed else 'FAIL'}] {name}")
+    if not sanity["all_core_passed"]:
+        raise RuntimeError(f"One or more core sanity checks failed: {sanity['checks']}")
+
     return report
