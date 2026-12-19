@@ -160,7 +160,15 @@ def _compute_window_stats(
 
     n_hist_baskets = int(hist[["customer_id", "date_key"]].drop_duplicates().shape[0])
 
+    target_period = (
+        "202502 (final_groundtruth.pkl)"
+        if window.use_external_groundtruth
+        else f"{window.label_start} -> {window.label_end}"
+    )
+
     return {
+        "input_period": f"{window.hist_start} -> {window.hist_end}",
+        "target_period": target_period,
         "hist_start": window.hist_start,
         "hist_end": window.hist_end,
         "cutoff_date": window.cutoff_date,
@@ -204,7 +212,15 @@ def run_split(
 
     report: Dict[str, Any] = {}
     for window in split_cfg.all_windows():
-        print(f"Building split '{window.name}' (hist <= {window.cutoff_date})...")
+        target_desc = (
+            "02/2025 (final_groundtruth.pkl)"
+            if window.use_external_groundtruth
+            else f"{window.label_start}..{window.label_end}"
+        )
+        print(
+            f"Building split '{window.name}': "
+            f"Input [{window.hist_start}..{window.hist_end}] -> Target [{target_desc}]"
+        )
         hist = get_history(purchases, window.name, split_cfg)
 
         extra: Dict[str, Any] = {}
@@ -229,9 +245,9 @@ def run_split(
     display_cols = [
         c
         for c in (
-            "cutoff_date",
+            "input_period",
+            "target_period",
             "hist_rows",
-            "hist_unique_users",
             "target_users",
             "cold_start_user_rate",
             "repeat_purchase_rate",

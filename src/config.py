@@ -61,9 +61,14 @@ class PathConfig:
     def split_report_path(self) -> Path:
         return self.splits_dir / "split_report.json"
 
+    @property
+    def stage1_dir(self) -> Path:
+        return Path(self.processed_dir) / "stage1"
+
     def ensure_dirs(self) -> None:
         Path(self.processed_dir).mkdir(parents=True, exist_ok=True)
         self.splits_dir.mkdir(parents=True, exist_ok=True)
+        self.stage1_dir.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass
@@ -158,3 +163,27 @@ class SplitConfig:
         if name not in mapping:
             raise ValueError(f"Unknown split name '{name}'. Expected one of {list(mapping)}.")
         return mapping[name]
+
+
+@dataclass
+class Stage1Config:
+    """Hyperparameters for Step 3 — Stage 1 Candidate Generation (Baseline v1)."""
+
+    # M²-gp²t architecture & optimization (Peng et al., IEEE TKDE)
+    hidden_dim: int = 64          # d: hidden dimension of ed-Trans
+    gamma: float = 0.7            # time-decay factor for TPI input vector g
+    lr: float = 0.05              # Adagrad learning rate
+    weight_decay: float = 1e-4    # lambda: L2 regularization
+    batch_size: int = 1024        # mini-batch size for GPU/CPU training
+    infer_batch_size: int = 2048  # mini-batch size for Top-K inference
+    epochs: int = 15              # max training epochs
+    patience: int = 3             # early stopping patience on internal val loss
+    internal_val_ratio: float = 0.05  # hold-out user fraction for M² early stopping
+    seed: int = 42
+
+    # Candidate generation sizes (Baseline v1: M² Top-50 union Pop30d Top-50)
+    m2_top_k: int = 50
+    pop_top_k: int = 50
+    pop_window_days: int = 30
+    parquet_compression: str = "snappy"
+
