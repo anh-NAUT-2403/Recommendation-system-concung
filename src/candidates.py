@@ -250,10 +250,11 @@ def _eval_ranked_lists(
                 bucket[f"recall@{k}"] += n_hits / n_gt
                 bucket[f"precision@{k}"] += n_hits / k
                 if n_hits > 0.0:
-                    dcg = float((hk * discounts[:k]).sum())
+                    m_len = len(hk)
+                    dcg = float((hk * discounts[:m_len]).sum())
                     idcg = float(cum_discounts[min(n_gt, k) - 1])
                     bucket[f"ndcg@{k}"] += dcg / idcg
-                    prec_at_i = np.cumsum(hk) / np.arange(1, k + 1, dtype=np.float64)
+                    prec_at_i = np.cumsum(hk) / np.arange(1, m_len + 1, dtype=np.float64)
                     bucket[f"map@{k}"] += float((prec_at_i * hk).sum()) / min(n_gt, k)
 
     out: Dict[str, Dict[str, float]] = {}

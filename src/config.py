@@ -65,10 +65,15 @@ class PathConfig:
     def stage1_dir(self) -> Path:
         return Path(self.processed_dir) / "stage1"
 
+    @property
+    def stage2_dir(self) -> Path:
+        return Path(self.processed_dir) / "stage2"
+
     def ensure_dirs(self) -> None:
         Path(self.processed_dir).mkdir(parents=True, exist_ok=True)
         self.splits_dir.mkdir(parents=True, exist_ok=True)
         self.stage1_dir.mkdir(parents=True, exist_ok=True)
+        self.stage2_dir.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass
@@ -186,4 +191,33 @@ class Stage1Config:
     pop_top_k: int = 50
     pop_window_days: int = 30
     parquet_compression: str = "snappy"
+
+
+@dataclass
+class Stage2Config:
+    """Hyperparameters for Step 4 & 5 — Feature Engineering & LightGBM Baseline v1."""
+
+    # Controlled negative downsampling on TRAIN only (VAL/TEST always stay 100%)
+    train_neg_per_pos: Optional[float] = 10.0
+
+    # Fraction of VAL users used as LightGBM early-stopping eval_set (full 100%
+    # of VAL is always used for final Top-K ranking evaluation).
+    val_es_user_frac: float = 0.2
+
+    # LightGBM Binary Classifier Baseline hyperparameters
+    objective: str = "binary"
+    learning_rate: float = 0.05
+    num_leaves: int = 63
+    n_estimators: int = 1000
+    min_child_samples: int = 50
+    subsample: float = 0.8
+    subsample_freq: int = 1
+    colsample_bytree: float = 0.8
+    reg_alpha: float = 0.0
+    reg_lambda: float = 1.0
+    early_stopping_rounds: int = 50
+    predict_chunk_size: int = 5_000_000
+    seed: int = 42
+    parquet_compression: str = "snappy"
+
 
