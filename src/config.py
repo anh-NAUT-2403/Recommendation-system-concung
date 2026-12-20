@@ -69,11 +69,21 @@ class PathConfig:
     def stage2_dir(self) -> Path:
         return Path(self.processed_dir) / "stage2"
 
+    @property
+    def stage1_v2_dir(self) -> Path:
+        return Path(self.processed_dir) / "stage1_v2"
+
+    @property
+    def stage2_v2_dir(self) -> Path:
+        return Path(self.processed_dir) / "stage2_v2"
+
     def ensure_dirs(self) -> None:
         Path(self.processed_dir).mkdir(parents=True, exist_ok=True)
         self.splits_dir.mkdir(parents=True, exist_ok=True)
         self.stage1_dir.mkdir(parents=True, exist_ok=True)
         self.stage2_dir.mkdir(parents=True, exist_ok=True)
+        self.stage1_v2_dir.mkdir(parents=True, exist_ok=True)
+        self.stage2_v2_dir.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass
@@ -219,5 +229,43 @@ class Stage2Config:
     predict_chunk_size: int = 5_000_000
     seed: int = 42
     parquet_compression: str = "snappy"
+
+
+@dataclass
+class Stage1V2Config:
+    """Hyperparameters for Phase 2 (Step 2A) — Multi-Source Stage 1 Candidate Generation.
+
+    Preserves Baseline v1 untouched under `stage1/` and writes upgraded outputs
+    under `stage1_v2/`. Reuses trained `m2_{split}.pt` checkpoints by default.
+    """
+
+    # Source 1: M²-gp²t (reuse saved checkpoint from stage1/ by default)
+    m2_top_k: int = 80
+    reuse_m2_checkpoint: bool = True
+    infer_batch_size: int = 2048
+
+    # Source 2: Implicit ALS (Matrix Factorization)
+    als_factors: int = 64
+    als_regularization: float = 0.05
+    als_iterations: int = 15
+    als_alpha: float = 20.0
+    als_top_k: int = 30
+
+    # Source 3: Item-CF / Basket Co-occurrence Cosine Similarity
+    itemcf_window_days: int = 180
+    itemcf_neighbors: int = 50
+    itemcf_top_k: int = 30
+    itemcf_batch_size: int = 4096
+
+    # Source 4: Popularity 30d (Global + Local store/province for Cold-start)
+    pop_window_days: int = 30
+    pop_global_warm_k: int = 30
+    pop_global_cold_k: int = 50
+    pop_local_cold_k: int = 50
+    pop_local_min_items: int = 20
+
+    seed: int = 42
+    parquet_compression: str = "snappy"
+
 
 
