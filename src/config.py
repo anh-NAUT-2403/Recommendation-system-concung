@@ -268,4 +268,39 @@ class Stage1V2Config:
     parquet_compression: str = "snappy"
 
 
+@dataclass
+class Stage2V2Config:
+    """Hyperparameters for Phase 2 (Step 2B) — Upgraded Features & Stage 2 v2 Rankers.
+
+    Writes all outputs under `doan_processed/stage2_v2/` without touching v1.
+    Supports training and comparing both `binary` and `lambdarank` on v2 features.
+    """
+
+    # Negative downsampling on TRAIN only (VAL/TEST always stay 100%)
+    train_neg_per_pos: Optional[float] = 10.0
+
+    # Fraction of VAL users for early-stopping eval_set (full 100% VAL for final eval)
+    val_es_user_frac: float = 0.2
+
+    # Which objectives to train and compare
+    run_binary: bool = True
+    run_lambdarank: bool = True
+
+    # Shared LightGBM hyperparameters (tuned for speed & generalization on ~14M rows)
+    learning_rate: float = 0.06
+    num_leaves: int = 63
+    n_estimators: int = 1200
+    min_child_samples: int = 100
+    subsample: float = 0.8
+    subsample_freq: int = 1
+    colsample_bytree: float = 0.75
+    reg_alpha: float = 0.5
+    reg_lambda: float = 2.0
+    early_stopping_rounds: int = 50
+    predict_chunk_size: int = 5_000_000
+    seed: int = 42
+    parquet_compression: str = "snappy"
+
+
+
 

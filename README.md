@@ -7,8 +7,9 @@ Hệ thống gợi ý giỏ hàng tiếp theo (Next-Basket Recommendation) theo 
   - Bước 1–2: Làm sạch 13 tháng (`38.49M` dòng) & Temporal Split (`src/data_cleaning.py`, `src/split.py`)
   - Bước 3 (Stage 1 v1): `M²-gp²t` Top-50 + `Pop 30d` Top-50 (`src/m2_model.py`, `src/candidates.py`)
   - Bước 4–5 (Stage 2 v1): 19 đặc trưng + `LightGBM` (`src/features.py`, `src/ranker.py`) → VAL `Recall@10 = 0.2924`, `NDCG@10 = 0.2859`
-- [x] **Phase 2 — Bước 2A (Stage 1 v2 — 4 nguồn):** `src/stage1_v2.py` + `notebooks/04_stage1_v2_candidates.ipynb` (`M² Top-80` + `ALS Top-30` + `Item-CF Top-30` + `Pop 30d Toàn quốc & Cửa hàng/Tỉnh`, lưu riêng tại `stage1_v2/`)
-- [ ] **Phase 2 — Bước 2B & 2C:** Nâng cấp Feature Engineering + `LGBMRanker` + Final Retrain (`test` 02/2025)
+- [x] **Phase 2 — Bước 2A (Stage 1 v2 — 4 nguồn):** `src/stage1_v2.py` + `notebooks/04_stage1_v2_candidates.ipynb` → VAL `PoolRecall = 0.4924` (`Warm 0.5765`, `Cold 0.1480`)
+- [x] **Phase 2 — Bước 2B (Stage 2 v2 — 44 đặc trưng + Binary vs LambdaRank):** `src/features_v2.py`, `src/ranker_v2.py`, `notebooks/05_stage2_v2_lightgbm.ipynb` (lưu riêng tại `stage2_v2/`)
+- [ ] **Phase 2 — Bước 2C:** Final Retrain (gộp `train + val`) & chấm 1 lần cuối trên `test` (`02/2025`)
 
 ## Cấu trúc thư mục
 ```text
@@ -16,8 +17,9 @@ Recommendation-system-concung/
 ├── notebooks/
 │   ├── 01_inspect_cleaned_data.ipynb   # Bước 1 & 2: Làm sạch, chia tập & kiểm tra dữ liệu
 │   ├── 02_stage1_candidates.ipynb      # Baseline v1 — Stage 1 (2 nguồn)
-│   ├── 03_stage2_lightgbm.ipynb        # Baseline v1 — Feature + Stage 2 LightGBM
-│   └── 04_stage1_v2_candidates.ipynb   # Phase 2 (2A) — Stage 1 v2 (4 nguồn) & đối chiếu v1
+│   ├── 03_stage2_lightgbm.ipynb        # Baseline v1 — Feature (19) + LightGBM Binary
+│   ├── 04_stage1_v2_candidates.ipynb   # Phase 2 (2A) — Stage 1 v2 (4 nguồn) & đối chiếu v1
+│   └── 05_stage2_v2_lightgbm.ipynb     # Phase 2 (2B) — Feature v2 (44) + Binary vs LambdaRank
 ├── src/
 │   ├── config.py                       # Đường dẫn Drive & Config cho v1 và v2
 │   ├── data_cleaning.py                # Bước 1: làm sạch, ép kiểu, gom giỏ, ánh xạ ID
@@ -26,7 +28,9 @@ Recommendation-system-concung/
 │   ├── candidates.py                   # Baseline v1 — Stage 1 (giữ nguyên để đối chiếu)
 │   ├── features.py                     # Baseline v1 — 19 đặc trưng
 │   ├── ranker.py                       # Baseline v1 — LightGBM Binary
-│   └── stage1_v2.py                    # Phase 2 (2A) — Stage 1 v2 (M²-80 + ALS + Item-CF + Local Pop)
+│   ├── stage1_v2.py                    # Phase 2 (2A) — Stage 1 v2 (4 nguồn)
+│   ├── features_v2.py                  # Phase 2 (2B) — 44 đặc trưng nâng cao
+│   └── ranker_v2.py                    # Phase 2 (2B) — LightGBM Binary & LambdaRank + đối chiếu v1
 ├── requirements.txt
 └── README.md
 ```
