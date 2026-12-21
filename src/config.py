@@ -77,6 +77,10 @@ class PathConfig:
     def stage2_v2_dir(self) -> Path:
         return Path(self.processed_dir) / "stage2_v2"
 
+    @property
+    def final_test_dir(self) -> Path:
+        return Path(self.processed_dir) / "final_test"
+
     def ensure_dirs(self) -> None:
         Path(self.processed_dir).mkdir(parents=True, exist_ok=True)
         self.splits_dir.mkdir(parents=True, exist_ok=True)
@@ -84,6 +88,7 @@ class PathConfig:
         self.stage2_dir.mkdir(parents=True, exist_ok=True)
         self.stage1_v2_dir.mkdir(parents=True, exist_ok=True)
         self.stage2_v2_dir.mkdir(parents=True, exist_ok=True)
+        self.final_test_dir.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass
@@ -300,6 +305,38 @@ class Stage2V2Config:
     predict_chunk_size: int = 5_000_000
     seed: int = 42
     parquet_compression: str = "snappy"
+
+
+@dataclass
+class FinalTestConfig:
+    """Hyperparameters for Step 2C — Final Retrain (train+val) & Test Evaluation.
+
+    Writes all final outputs under `doan_processed/final_test/` without touching
+    any Baseline v1 (`stage1/`, `stage2/`) or Stage 2 v2 VAL (`stage2_v2/`) artifacts.
+    """
+
+    # Locked LambdaRank tree count chosen on VAL (Notebook 05 best_iteration=675)
+    n_estimators: int = 675
+    learning_rate: float = 0.06
+    num_leaves: int = 63
+    min_child_samples: int = 100
+    subsample: float = 0.8
+    subsample_freq: int = 1
+    colsample_bytree: float = 0.75
+    reg_alpha: float = 0.5
+    reg_lambda: float = 2.0
+
+    # Downsampling ratio applied to VAL features when combining train + val
+    val_neg_per_pos: float = 10.0
+
+    # Ablation & baseline comparisons on 100% TEST (644,970 users)
+    run_no_m2_ablation: bool = True
+    run_v1_test_eval: bool = True
+
+    predict_chunk_size: int = 5_000_000
+    seed: int = 42
+    parquet_compression: str = "snappy"
+
 
 
 

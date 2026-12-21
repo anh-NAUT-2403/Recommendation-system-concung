@@ -8,8 +8,8 @@ Hệ thống gợi ý giỏ hàng tiếp theo (Next-Basket Recommendation) theo 
   - Bước 3 (Stage 1 v1): `M²-gp²t` Top-50 + `Pop 30d` Top-50 (`src/m2_model.py`, `src/candidates.py`)
   - Bước 4–5 (Stage 2 v1): 19 đặc trưng + `LightGBM` (`src/features.py`, `src/ranker.py`) → VAL `Recall@10 = 0.2924`, `NDCG@10 = 0.2859`
 - [x] **Phase 2 — Bước 2A (Stage 1 v2 — 4 nguồn):** `src/stage1_v2.py` + `notebooks/04_stage1_v2_candidates.ipynb` → VAL `PoolRecall = 0.4924` (`Warm 0.5765`, `Cold 0.1480`)
-- [x] **Phase 2 — Bước 2B (Stage 2 v2 — 44 đặc trưng + Binary vs LambdaRank):** `src/features_v2.py`, `src/ranker_v2.py`, `notebooks/05_stage2_v2_lightgbm.ipynb` (lưu riêng tại `stage2_v2/`)
-- [ ] **Phase 2 — Bước 2C:** Final Retrain (gộp `train + val`) & chấm 1 lần cuối trên `test` (`02/2025`)
+- [x] **Phase 2 — Bước 2B (Stage 2 v2 — 44 đặc trưng + Binary vs LambdaRank):** `src/features_v2.py`, `src/ranker_v2.py`, `notebooks/05_stage2_v2_lightgbm.ipynb` → VAL `Binary R@10 = 0.3046 / NDCG@10 = 0.2954`, `LambdaRank R@10 = 0.3049 / NDCG@10 = 0.2949` (`Cold R@10 = 0.0534`, +15.5% vs v1)
+- [x] **Phase 2 — Bước 2C (Final Retrain `train + val` & Test Ablation Study):** `src/final_test.py`, `notebooks/06_final_test_evaluation.ipynb` (lưu riêng tại `final_test/`)
 
 ## Cấu trúc thư mục
 ```text
@@ -19,9 +19,10 @@ Recommendation-system-concung/
 │   ├── 02_stage1_candidates.ipynb      # Baseline v1 — Stage 1 (2 nguồn)
 │   ├── 03_stage2_lightgbm.ipynb        # Baseline v1 — Feature (19) + LightGBM Binary
 │   ├── 04_stage1_v2_candidates.ipynb   # Phase 2 (2A) — Stage 1 v2 (4 nguồn) & đối chiếu v1
-│   └── 05_stage2_v2_lightgbm.ipynb     # Phase 2 (2B) — Feature v2 (44) + Binary vs LambdaRank
+│   ├── 05_stage2_v2_lightgbm.ipynb     # Phase 2 (2B) — Feature v2 (44) + Binary vs LambdaRank
+│   └── 06_final_test_evaluation.ipynb  # Phase 2 (2C) — Final Retrain & Ablation trên tập Test (02/2025)
 ├── src/
-│   ├── config.py                       # Đường dẫn Drive & Config cho v1 và v2
+│   ├── config.py                       # Đường dẫn Drive & Config cho v1, v2 và Final Test
 │   ├── data_cleaning.py                # Bước 1: làm sạch, ép kiểu, gom giỏ, ánh xạ ID
 │   ├── split.py                        # Bước 2: chia 3 cửa sổ Train / Val / Test
 │   ├── m2_model.py                     # Bước 3: mô hình M²-gp²t bằng PyTorch (Sparse GPU)
@@ -30,14 +31,16 @@ Recommendation-system-concung/
 │   ├── ranker.py                       # Baseline v1 — LightGBM Binary
 │   ├── stage1_v2.py                    # Phase 2 (2A) — Stage 1 v2 (4 nguồn)
 │   ├── features_v2.py                  # Phase 2 (2B) — 44 đặc trưng nâng cao
-│   └── ranker_v2.py                    # Phase 2 (2B) — LightGBM Binary & LambdaRank + đối chiếu v1
+│   ├── ranker_v2.py                    # Phase 2 (2B) — LightGBM Binary & LambdaRank + đối chiếu v1
+│   └── final_test.py                   # Phase 2 (2C) — Final Retrain (train+val) & Test Ablation Study
 ├── requirements.txt
 └── README.md
 ```
 
 ## Cách chạy trên Google Colab
 1. **Bước 1 & 2:** Mở `notebooks/01_inspect_cleaned_data.ipynb` (CPU High-RAM).
-2. **Bước 3 (Stage 1):** Mở `notebooks/02_stage1_candidates.ipynb` (GPU T4 + High-RAM).
-3. **Bước 4 & 5 (Stage 2):** Mở `notebooks/03_stage2_lightgbm.ipynb` (CPU High-RAM):
-   - Chạy hết **PHẦN A** (Cell A1 → A3) để tạo 19 đặc trưng, train LightGBM và chấm điểm trên 100% tập `val`.
-   - Xem toàn bộ bảng đối chứng, đường cong học, Feature Importance và mẫu tái xếp hạng ở **PHẦN B** (Cell B1 → B6).
+2. **Bước 3 (Stage 1 v1):** Mở `notebooks/02_stage1_candidates.ipynb` (GPU T4 + High-RAM).
+3. **Bước 4 & 5 (Stage 2 v1):** Mở `notebooks/03_stage2_lightgbm.ipynb` (CPU High-RAM).
+4. **Phase 2 (2A — Stage 1 v2):** Mở `notebooks/04_stage1_v2_candidates.ipynb` (CPU High-RAM).
+5. **Phase 2 (2B — Stage 2 v2):** Mở `notebooks/05_stage2_v2_lightgbm.ipynb` (CPU High-RAM).
+6. **Phase 2 (2C — Final Test & Ablation):** Mở `notebooks/06_final_test_evaluation.ipynb` (CPU High-RAM) — chạy **PHẦN A (A1 → A3)** rồi xem toàn bộ bảng đối chiếu 9 phương pháp & biểu đồ ở **PHẦN B (B1 → B6)**.
