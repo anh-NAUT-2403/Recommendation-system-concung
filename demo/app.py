@@ -47,11 +47,16 @@ st.markdown(
         padding: 0.9rem 1rem;
         margin-bottom: 0.7rem;
         background: #ffffff;
+        color: #0f172a;
         transition: box-shadow 0.15s ease;
     }
     .rec-card-hit {
         border: 2px solid #10b981;
         background: #f0fdf4;
+        color: #0f172a;
+    }
+    .rec-card b, .rec-card-hit b {
+        color: #0f172a;
     }
     .rec-rank {
         display: inline-block;
@@ -83,22 +88,26 @@ st.markdown(
         border-radius: 999px;
         margin-left: 6px;
     }
-    .rec-meta { color: #475569; font-size: 0.85rem; margin-top: 0.35rem; }
+    .rec-meta { color: #334155; font-size: 0.85rem; margin-top: 0.35rem; }
     .rec-reason {
         color: #0f172a;
         font-size: 0.84rem;
         margin-top: 0.4rem;
         padding: 4px 8px;
-        background: #f8fafc;
+        background: #f1f5f9;
         border-radius: 6px;
         border-left: 3px solid #e11d48;
     }
     .profile-box {
         background: #f8fafc;
+        color: #0f172a;
         border: 1px solid #e2e8f0;
         border-radius: 12px;
         padding: 1rem;
         margin-bottom: 1rem;
+    }
+    .profile-box h4, .profile-box b, .profile-box div {
+        color: #0f172a;
     }
     .seg-warm {
         background: #dbeafe; color: #1d4ed8; font-weight: 700;
