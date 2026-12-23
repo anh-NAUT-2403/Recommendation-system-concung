@@ -203,6 +203,27 @@ def generate_charts() -> dict[str, Path]:
     plt.close(fig)
     paths["stage1"] = p4
 
+    # --- Formula PNG: Crisp LaTeX-style M² equation (300 DPI, transparent) ---
+    with plt.rc_context({"mathtext.fontset": "cm"}):
+        fig, ax = plt.subplots(figsize=(6.4, 0.72))
+        fig.patch.set_alpha(0.0)
+        ax.set_facecolor("none")
+        ax.axis("off")
+        ax.text(
+            0.5,
+            0.5,
+            r"$\hat{r}_{u,i} \;=\; \alpha_u \cdot P_{\mathrm{UGP}}(u, i) \;+\; (1 - \alpha_u) \cdot S_{\mathrm{TPI}}(u, i)$",
+            ha="center",
+            va="center",
+            fontsize=17,
+            color=NAVY_HEX,
+        )
+        plt.tight_layout(pad=0.05)
+        p5 = CHART_DIR / "formula_m2.png"
+        fig.savefig(p5, dpi=300, transparent=True)
+        plt.close(fig)
+    paths["formula_m2"] = p5
+
     return paths
 
 
@@ -253,6 +274,47 @@ def add_text(
     run.font.size = Pt(size)
     run.font.bold = bold
     run.font.color.rgb = color
+    return tb
+
+
+def add_math_text(
+    slide, left, top, width, height, text: str,
+    size: int = 14, bold: bool = False, color: RGBColor = NAVY, align: PP_ALIGN = PP_ALIGN.LEFT,
+):
+    """Render text with real PowerPoint subscripts for `_{...}` segments (zero underscores)."""
+    import re
+    tb = slide.shapes.add_textbox(left, top, width, height)
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.04)
+
+    for p_idx, line in enumerate(text.split("\n")):
+        p = tf.paragraphs[0] if p_idx == 0 else tf.add_paragraph()
+        p.alignment = align
+        pos = 0
+        for m in re.finditer(r"_\{([^}]+)\}", line):
+            if m.start() > pos:
+                r = p.add_run()
+                r.text = line[pos:m.start()]
+                r.font.name = FONT
+                r.font.size = Pt(size)
+                r.font.bold = bold
+                r.font.color.rgb = color
+            r_sub = p.add_run()
+            r_sub.text = m.group(1)
+            r_sub.font.name = FONT
+            r_sub.font.size = Pt(max(size - 2, 8))
+            r_sub.font.bold = bold
+            r_sub.font.color.rgb = color
+            r_sub._r.get_or_add_rPr().set("baseline", "-25000")
+            pos = m.end()
+        if pos < len(line) or not line:
+            r = p.add_run()
+            r.text = line[pos:]
+            r.font.name = FONT
+            r.font.size = Pt(size)
+            r.font.bold = bold
+            r.font.color.rgb = color
     return tb
 
 
@@ -549,12 +611,12 @@ Tầng 2 sử dụng LightGBM LambdaRank với 44 đặc trưng để chấm đi
     add_rounded_box(s7, Inches(0.65), Inches(1.85), Inches(6.05), Inches(4.75), WHITE, border_color=BORDER)
     add_text(s7, Inches(0.88), Inches(2.05), Inches(5.6), Inches(0.4), "Ý tưởng cốt lõi của bài báo M²-gp²t", size=15, bold=True, color=ROSE)
 
-    # Clean formula pill
-    add_rounded_box(s7, Inches(0.88), Inches(2.55), Inches(5.55), Inches(0.68), PINK_LIGHT, border_color=PINK)
-    add_text(s7, Inches(0.95), Inches(2.70), Inches(5.40), Inches(0.42), "r̂(u, i)  =  α_u · P_UGP(u, i)  +  (1 − α_u) · S_TPI(u, i)", size=13.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
+    # Crisp 300-DPI LaTeX math formula inside pink pill
+    add_rounded_box(s7, Inches(0.88), Inches(2.55), Inches(5.55), Inches(0.76), PINK_LIGHT, border_color=PINK)
+    s7.shapes.add_picture(str(charts["formula_m2"]), Inches(0.98), Inches(2.61), width=Inches(5.35))
 
     add_bullets(
-        s7, Inches(0.88), Inches(3.42), Inches(5.55), Inches(3.0),
+        s7, Inches(0.88), Inches(3.48), Inches(5.55), Inches(2.95),
         [
             ("Trụ cột chính (M² Top-80):", "Cân bằng giữa thói quen mua lặp lại và xu hướng chuyển đổi giỏ hàng theo thời gian."),
             ("ALS & Item-CF (Top-30 mỗi nguồn):", "Tìm thêm các sản phẩm MỚI khách chưa từng mua dựa trên hành vi cộng đồng."),
@@ -576,7 +638,7 @@ Bên cạnh M², em bổ sung thêm ALS và Item-CF để mở rộng khả năn
 Nhờ kết hợp 4 nguồn, phễu lọc Tầng 1 đã bao phủ được gần một nửa (48.3%) tổng số món khách thực sự mua ở tháng 2/2025.""")
 
     # =========================================================================
-    # SLIDE 8: GIẢI THÍCH 3 YẾU TỐ M² KÈM VÍ DỤ DỄ HIỂU (MỚI!)
+    # SLIDE 8: GIẢI THÍCH 3 YẾU TỐ M² KÈM VÍ DỤ DỄ HIỂU (CHỈ SỐ DƯỚI CHUẨN TOÁN)
     # =========================================================================
     s8 = prs.slides.add_slide(blank)
     add_chrome(
@@ -586,21 +648,21 @@ Nhờ kết hợp 4 nguồn, phễu lọc Tầng 1 đã bao phủ được gần
     )
     m2_examples = [
         (
-            "1. Sở thích lặp lại (P_UGP)",
+            "1. Sở thích lặp lại (P_{UGP})",
             "Ghi nhớ món khách hay mua đi mua lại",
-            "Ví dụ:\nChị Lan trong 6 tháng qua đã mua 8 lần đúng hộp Sữa Meiji số 0 (800g) và Tã Merries size M.\n\n→ P_UGP chấm điểm rất cao cho đúng 2 sản phẩm quen thuộc này.",
+            "Ví dụ:\nChị Lan trong 6 tháng qua đã mua 8 lần đúng hộp Sữa Meiji số 0 (800g) và Tã Merries size M.\n\n→ P_{UGP} chấm điểm rất cao cho đúng 2 sản phẩm quen thuộc này.",
             PINK_LIGHT, ROSE,
         ),
         (
-            "2. Chuyển đổi giỏ hàng (S_TPI)",
+            "2. Chuyển đổi giỏ hàng (S_{TPI})",
             "Dự đoán món kế tiếp từ giỏ hàng gần nhất",
-            "Ví dụ:\nTháng trước chị Lan mua Tã size S và Bình sữa sơ sinh. Dữ liệu từ hàng trăm nghìn mẹ khác cho thấy tháng sau hay mua tiếp Tã size M và Bột ăn dặm.\n\n→ S_TPI đẩy Tã size M & Bột ăn dặm lên cao.",
+            "Ví dụ:\nTháng trước chị Lan mua Tã size S và Bình sữa sơ sinh. Dữ liệu từ hàng trăm nghìn mẹ khác cho thấy tháng sau hay mua tiếp Tã size M và Bột ăn dặm.\n\n→ S_{TPI} đẩy Tã size M & Bột ăn dặm lên cao.",
             BLUE_LIGHT, NAVY,
         ),
         (
-            "3. Trọng số cá nhân (α_u)",
+            "3. Trọng số cá nhân (α_{u})",
             "Tự điều chỉnh tỷ lệ Cũ / Mới cho từng người",
-            "Ví dụ:\n• Chị Lan chỉ trung thành hãng cũ → mô hình tự học α ≈ 0.85 (ưu tiên P_UGP).\n• Chị Mai hay thử đồ mới → mô hình học α ≈ 0.45 (ưu tiên S_TPI hơn).",
+            "Ví dụ:\n• Chị Lan chỉ trung thành hãng cũ → mô hình tự học α_{u} ≈ 0.85 (ưu tiên P_{UGP}).\n• Chị Mai hay thử đồ mới → mô hình học α_{u} ≈ 0.45 (ưu tiên S_{TPI} hơn).",
             WHITE, TEAL,
         ),
     ]
@@ -608,9 +670,9 @@ Nhờ kết hợp 4 nguồn, phễu lọc Tầng 1 đã bao phủ được gần
         left = Inches(0.65 + i * 4.1)
         add_rounded_box(s8, left, Inches(1.85), Inches(3.88), Inches(4.78), bgc, border_color=acc)
         add_rounded_box(s8, left + Inches(0.18), Inches(2.05), Inches(3.52), Inches(0.54), acc)
-        add_text(s8, left + Inches(0.22), Inches(2.14), Inches(3.44), Inches(0.38), et, size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+        add_math_text(s8, left + Inches(0.22), Inches(2.14), Inches(3.44), Inches(0.38), et, size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
         add_text(s8, left + Inches(0.20), Inches(2.74), Inches(3.48), Inches(0.55), esub, size=12, bold=True, color=NAVY)
-        add_text(s8, left + Inches(0.20), Inches(3.38), Inches(3.48), Inches(3.05), ebody, size=12.2, color=SLATE)
+        add_math_text(s8, left + Inches(0.20), Inches(3.38), Inches(3.48), Inches(3.05), ebody, size=12.2, color=SLATE)
 
     set_notes(s8, """[4:40 – 5:35 | 55 giây]
 Để dễ hình dung cơ chế của M², em xin minh họa bằng ví dụ thực tế của một khách hàng tại Con Cưng:
