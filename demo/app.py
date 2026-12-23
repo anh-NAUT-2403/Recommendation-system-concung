@@ -8,6 +8,7 @@ Launch with: `streamlit run demo/app.py`
 from __future__ import annotations
 
 import json
+import random
 import sqlite3
 import time
 from pathlib import Path
@@ -57,39 +58,15 @@ def load_metadata(db_path_str: str) -> Dict[str, Any]:
 
 
 @st.cache_data
-def list_users_by_filter(db_path_str: str, filter_mode: str, limit: int = 200) -> pd.DataFrame:
+def list_users_by_filter(db_path_str: str, filter_mode: str) -> pd.DataFrame:
     conn = get_conn(db_path_str)
-    if filter_mode == "🌟 Khách mẫu nổi bật (có so sánh No-M²)":
-        q = """
-            SELECT * FROM users
-            WHERE showcase_tag = 'showcase'
-            ORDER BY n_hits_top10 DESC, n_new_item_hits_top10 DESC
-            LIMIT ?
-        """
-    elif filter_mode == "🔁 Khách cũ (WARM) — Trúng cao":
-        q = """
-            SELECT * FROM users
-            WHERE segment = 'WARM' AND n_hits_top10 >= 2
-            ORDER BY n_hits_top10 DESC, n_hist_baskets DESC
-            LIMIT ?
-        """
-    elif filter_mode == "✨ Khách cũ (WARM) — Đoán trúng món MỚI":
-        q = """
-            SELECT * FROM users
-            WHERE segment = 'WARM' AND n_new_item_hits_top10 >= 1
-            ORDER BY n_new_item_hits_top10 DESC, n_hits_top10 DESC
-            LIMIT ?
-        """
-    elif filter_mode == "❄️ Khách mới (COLD) — Trúng thật":
-        q = """
-            SELECT * FROM users
-            WHERE segment = 'COLD' AND n_hits_top10 >= 1
-            ORDER BY n_hits_top10 DESC, n_gt_items DESC
-            LIMIT ?
-        """
+    if filter_mode == "Khách cũ (WARM)":
+        q = "SELECT * FROM users WHERE segment = 'WARM' ORDER BY n_hits_top10 DESC, customer_id ASC"
+    elif filter_mode == "Khách mới (COLD)":
+        q = "SELECT * FROM users WHERE segment = 'COLD' ORDER BY n_hits_top10 DESC, customer_id ASC"
     else:
-        q = "SELECT * FROM users ORDER BY n_hits_top10 DESC LIMIT ?"
-    return pd.read_sql_query(q, conn, params=(limit,))
+        q = "SELECT * FROM users ORDER BY n_hits_top10 DESC, customer_id ASC"
+    return pd.read_sql_query(q, conn)
 
 
 def lookup_customer(
@@ -194,22 +171,13 @@ tab1, tab2, tab3 = st.tabs(
 # TAB 1: MINIMALIST 2-TABLE SIDE-BY-SIDE COMPARISON
 # ===========================================================================
 with tab1:
-    c_filt, c_sel, c_inp = st.columns([2.0, 2.5, 1.3])
+    c_filt, c_sel, c_rand = st.columns([1.4, 3.2, 0.9])
     with c_filt:
         filter_mode = st.selectbox(
-            "Lọc nhóm khách hàng",
-            [
-                "🌟 Khách mẫu nổi bật (có so sánh No-M²)",
-                "🔁 Khách cũ (WARM) — Trúng cao",
-                "✨ Khách cũ (WARM) — Đoán trúng món MỚI",
-                "❄️ Khách mới (COLD) — Trúng thật",
-                "📋 Tất cả khách trong gói Demo",
-            ],
+            "Nhóm khách hàng",
+            ["Tất cả", "Khách cũ (WARM)", "Khách mới (COLD)"],
         )
-    filtered_df = list_users_by_filter(str(db_path), filter_mode, limit=200)
-    if len(filtered_df) == 0:
-        filtered_df = list_users_by_filter(str(db_path), "📋 Tất cả khách trong gói Demo", limit=200)
-
+    filtered_df = list_users_by_filter(str(db_path), filter_mode)
     options_cids = filtered_df["customer_id"].astype(int).tolist()
     labels_map = {
         int(r["customer_id"]): (
@@ -219,16 +187,25 @@ with tab1:
         for _, r in filtered_df.iterrows()
     }
 
+    with c_rand:
+        st.write("")
+        if st.button("🎲 Ngẫu nhiên", use_container_width=True):
+            st.session_state["picked_cid"] = random.choice(options_cids)
+
+    default_idx = 0
+    if "picked_cid" in st.session_state and st.session_state["picked_cid"] in options_cids:
+        default_idx = options_cids.index(st.session_state["picked_cid"])
+
     with c_sel:
         selected_cid = st.selectbox(
-            "Chọn khách hàng",
+            f"Chọn hoặc gõ mã khách hàng ({len(options_cids):,} khách)",
             options=options_cids,
+            index=default_idx,
             format_func=lambda x: labels_map.get(x, str(x)),
         )
-    with c_inp:
-        manual_cid_str = st.text_input("Hoặc nhập `customer_id`", value="", placeholder="VD: 847735")
+        st.session_state["picked_cid"] = int(selected_cid)
 
-    target_cid = int(manual_cid_str.strip()) if manual_cid_str.strip().isdigit() else int(selected_cid)
+    target_cid = int(selected_cid)
     user_info, recs_df, hist_df, gt_df, latency_ms = lookup_customer(str(db_path), target_cid)
 
     if user_info is None:
