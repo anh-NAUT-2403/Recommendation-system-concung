@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import random
 import sqlite3
+import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
@@ -17,6 +18,20 @@ from typing import Any, Dict, Optional, Tuple
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from src.config import PathConfig
+from src.mlops_lifecycle import (
+    MLOpsConfig,
+    check_drift,
+    load_registry,
+    register_candidate_model,
+    rollback_champion,
+    save_registry,
+)
 
 st.set_page_config(
     page_title="Con Cưng — Demo Gợi ý Giỏ hàng (M² + LightGBM)",
@@ -163,7 +178,7 @@ tab1, tab2, tab3 = st.tabs(
     [
         "🛍️ Tra cứu & Đối chiếu Khách hàng",
         "📊 Hiệu năng & Ablation Study (9 Phương pháp)",
-        "⚙️ Kiến trúc Batch Serving",
+        "🔄 Kiểm chứng MLOps (Vòng đời tự cải tiến)",
     ]
 )
 
@@ -383,19 +398,171 @@ with tab2:
         st.dataframe(pd.DataFrame(tbl_rows), use_container_width=True, hide_index=True)
 
 # ===========================================================================
-# TAB 3: OFFLINE BATCH SERVING ARCHITECTURE
+# TAB 3: INTERACTIVE MLOPS LIFECYCLE VERIFICATION (REAL src/mlops_lifecycle.py)
 # ===========================================================================
 with tab3:
-    st.subheader("⚙️ Kiến trúc Offline Batch Pre-computation (Chạy mượt trên Laptop yếu)")
-    st.markdown(
-        """
-        1. **Pha Offline (Server / Google Colab):** Chạy Stage 1 v2 (4 nguồn) + Stage 2 v2 (`LightGBM LambdaRank`, 44 đặc trưng)
-           chấm sẵn Top-10 cho từng khách hàng và lưu vào kho tra cứu đánh chỉ mục (`SQLite` / `Redis`).
-        2. **Pha Online (Laptop Demo / App Khách hàng):** Chỉ thực hiện truy vấn tra cứu (`SELECT ... WHERE customer_id = ?`)
-           với độ trễ **< 10ms**, **0% tải AI/GPU** trên máy trạm.
-        """
+    st.subheader("🔄 Kiểm chứng Vòng đời Tự Cải Tiến (MLOps — `src/mlops_lifecycle.py`)")
+    st.caption(
+        "Gọi trực tiếp các hàm thật trong `src/mlops_lifecycle.py` (lưu tại `demo/mlops/registry.json`) "
+        "— dùng để kiểm chứng 3 cơ chế: **Giám sát Drift**, **Cổng duyệt Champion vs Challenger**, và **Rollback**."
     )
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Dung lượng file Demo DB", f"{db_path.stat().st_size / (1024*1024):.2f} MB")
-    c2.metric("Số khách sẵn sàng tra cứu", f"{bundle_info.get('n_demo_users', 0):,}")
-    c3.metric("Tổng dòng gợi ý chấm sẵn", f"{bundle_info.get('n_recommendations', 0):,}")
+
+    demo_paths = PathConfig(
+        raw_dir=Path(__file__).resolve().parent,
+        processed_dir=Path(__file__).resolve().parent,
+    )
+    mlops_cfg = MLOpsConfig()
+
+    def _init_demo_registry(force_reset: bool = False) -> Dict[str, Any]:
+        reg = load_registry(demo_paths)
+        if force_reset or reg["champion"] is None:
+            reg = {"champion": None, "history": [], "drift_logs": [], "updated_at": None}
+            save_registry(reg, demo_paths)
+            bm_src = final_rep.get("benchmarks_test", {})
+            v1_m = bm_src.get("baseline_v1_two_stage", {}).get(
+                "all", {"recall@10": 0.28291, "ndcg@10": 0.27152, "map@10": 0.20729}
+            )
+            v2_m = bm_src.get("final_v2_two_stage_lambdarank", {}).get(
+                "all", {"recall@10": 0.29625, "ndcg@10": 0.28098, "map@10": 0.21449}
+            )
+            register_candidate_model(
+                version="v1.0-lgbm-binary",
+                model_path="stage2/lgbm_baseline_v1.txt",
+                metrics_all=v1_m,
+                data_period="01/2024 → 12/2024",
+                notes="Baseline v1 (2 nguồn + 19 đặc trưng)",
+                paths=demo_paths,
+                cfg=mlops_cfg,
+            )
+            register_candidate_model(
+                version="v2.0-lgbm-lambdarank",
+                model_path="final_test/lgbm_v2_lambdarank_final.txt",
+                metrics_all=v2_m,
+                data_period="01/2024 → 01/2025",
+                notes="Two-Stage v2 (4 nguồn + 44 đặc trưng)",
+                paths=demo_paths,
+                cfg=mlops_cfg,
+            )
+            reg = load_registry(demo_paths)
+        return reg
+
+    reg = _init_demo_registry(force_reset=False)
+    champ = reg["champion"]
+
+    # --- 1. Active Champion & Rollback ---
+    st.markdown("#### 1. Mô hình đang chạy trên Production (`Champion`)")
+    k1, k2, k3, k4 = st.columns([2.2, 1.1, 1.1, 1.6])
+    k1.metric("Phiên bản đang chạy", champ["version"], champ["data_period"])
+    k2.metric("Recall@10", f"{champ['metrics_all'].get('recall@10', 0):.4f}")
+    k3.metric("NDCG@10", f"{champ['metrics_all'].get('ndcg@10', 0):.4f}")
+    with k4:
+        b_rb, b_rs = st.columns(2)
+        if b_rb.button("↩️ Rollback", use_container_width=True, help="Khôi phục bản Champion cũ hơn"):
+            try:
+                restored = rollback_champion(demo_paths)
+                st.success(f"Đã khôi phục về `{restored['version']}`!")
+                st.rerun()
+            except RuntimeError as exc:
+                st.warning(str(exc))
+        if b_rs.button("🔄 Reset", use_container_width=True, help="Đưa Registry về trạng thái mặc định v1 → v2"):
+            _init_demo_registry(force_reset=True)
+            st.rerun()
+
+    st.divider()
+
+    # --- 2. Drift Monitoring + Champion vs Challenger side-by-side ---
+    col_drift, col_gate = st.columns(2, gap="large")
+
+    with col_drift:
+        st.markdown("#### 2. Giám sát tụt phong độ (`check_drift`)")
+        base_r10 = float(champ["metrics_all"].get("recall@10", 0.2963))
+        base_cold = 0.2097
+        sim_r10 = st.slider(
+            "Giả lập Recall@10 thực tế tháng tới",
+            min_value=0.2200,
+            max_value=0.3300,
+            value=round(base_r10, 4),
+            step=0.0020,
+            format="%.4f",
+        )
+        sim_cold = st.slider(
+            "Giả lập tỷ lệ khách mới (Cold-start) tháng tới",
+            min_value=0.10,
+            max_value=0.40,
+            value=0.21,
+            step=0.01,
+            format="%.2f",
+        )
+        drift_res = check_drift(
+            baseline_cold_rate=base_cold,
+            current_cold_rate=sim_cold,
+            baseline_recall10=base_r10,
+            current_recall10=sim_r10,
+            period_label="Tháng kế tiếp (Giả lập)",
+            cfg=mlops_cfg,
+        )
+        if drift_res["retrain_triggered"]:
+            st.error(
+                "🚨 **PHÁT HIỆN DRIFT — TỰ ĐỘNG KÍCH HOẠT TRAIN LẠI!**\n\n"
+                + "\n".join(f"- {r}" for r in drift_res["reasons"])
+            )
+        else:
+            st.success(
+                f"✅ **Hệ thống ổn định** (Chênh lệch Recall@10: {-drift_res['recall_drop_pct']:+.2f}%, "
+                f"Cold-start: {drift_res['cold_rate_diff']:+.2%})"
+            )
+
+    with col_gate:
+        st.markdown("#### 3. Cổng kiểm duyệt (`Champion vs Challenger`)")
+        st.write("Bấm thử 2 kịch bản nạp mô hình ứng viên mới sau khi train lại:")
+        g1, g2 = st.columns(2)
+        if g1.button("🚀 Nạp bản TỐT hơn (v2.1)", use_container_width=True):
+            out = register_candidate_model(
+                version="v2.1-improved",
+                model_path="final_test/lgbm_v2_1_improved.txt",
+                metrics_all={"recall@10": 0.3050, "ndcg@10": 0.2890, "map@10": 0.2210},
+                data_period="01/2024 → 02/2025",
+                notes="Challenger mới vượt trội sau khi nạp thêm dữ liệu",
+                paths=demo_paths,
+                cfg=mlops_cfg,
+            )
+            st.session_state["last_gate"] = out["gate"]
+            st.rerun()
+
+        if g2.button("🛑 Nạp bản LỖI (v2.1-bad)", use_container_width=True):
+            out = register_candidate_model(
+                version="v2.1-bad-experiment",
+                model_path="final_test/lgbm_v2_1_bad.txt",
+                metrics_all={"recall@10": 0.2533, "ndcg@10": 0.2429, "map@10": 0.1842},
+                data_period="01/2024 → 02/2025",
+                notes="Challenger train lỗi / thiếu tín hiệu M²",
+                paths=demo_paths,
+                cfg=mlops_cfg,
+            )
+            st.session_state["last_gate"] = out["gate"]
+            st.rerun()
+
+        if "last_gate" in st.session_state:
+            lg = st.session_state["last_gate"]
+            if lg["decision"] == "PROMOTE":
+                st.success(f"✅ **PROMOTE:** {lg['reason']}")
+            else:
+                st.error(f"❌ **REJECT:** {lg['reason']}")
+
+    # --- 4. Registry History Table ---
+    st.markdown("#### 4. Lịch sử phiên bản trong `registry.json`")
+    hist_entries = [champ] + list(reversed(reg.get("history", [])))
+    hist_rows = [
+        {
+            "Phiên bản": e["version"],
+            "Trạng thái": e.get("status", ""),
+            "Dữ liệu": e.get("data_period", ""),
+            "Recall@10": e["metrics_all"].get("recall@10"),
+            "NDCG@10": e["metrics_all"].get("ndcg@10"),
+            "Quyết định Gate": e.get("gate_decision", ""),
+            "Lý do": e.get("gate_reason", ""),
+        }
+        for e in hist_entries
+    ]
+    st.dataframe(pd.DataFrame(hist_rows), use_container_width=True, hide_index=True)
+
