@@ -11,13 +11,18 @@ Hệ thống gợi ý giỏ hàng tiếp theo (Next-Basket Recommendation) theo 
 - [x] **Phase 2 — Bước 2B (Stage 2 v2 — 44 đặc trưng + Binary vs LambdaRank):** `src/features_v2.py`, `src/ranker_v2.py`, `notebooks/05_stage2_v2_lightgbm.ipynb` → VAL `Binary R@10 = 0.3046 / NDCG@10 = 0.2954`, `LambdaRank R@10 = 0.3049 / NDCG@10 = 0.2949` (`Cold R@10 = 0.0534`, +15.5% vs v1)
 - [x] **Phase 2 — Bước 2C (Final Retrain `train + val` & Test Ablation Study):** `src/final_test.py`, `notebooks/06_final_test_evaluation.ipynb` → TEST `Recall@10 = 0.2963`, `NDCG@10 = 0.2810` (`+11.56%` vs Chỉ M², `+16.95%` vs Chỉ LightGBM, Cold-start `+66.7%` vs v1)
 - [x] **Demo App cho Laptop yếu (Offline SQLite Search):** `src/export_demo_bundle.py`, `notebooks/07_export_demo_bundle.ipynb`, `demo/app.py`
+- [x] **Vòng đời tự cải tiến MLOps (đơn giản):** `src/mlops_lifecycle.py` (giám sát Drift, cổng duyệt `Champion vs Challenger`, lưu `registry.json` & Rollback)
+- [x] **Slide bảo vệ 10 phút:** `docs/Slide_Bao_Ve_ConCung_TwoStage_M2_LightGBM.pptx` (`scripts/build_defense_slides.py`)
 
 ## Cấu trúc thư mục
 ```text
 Recommendation-system-concung/
 ├── demo/
-│   ├── app.py                          # Giao diện Streamlit 3 tab (chỉ search SQLite < 10ms, 0% tải AI)
-│   └── requirements_demo.txt           # Chỉ cần streamlit, pandas, plotly (không cần PyTorch/LightGBM)
+│   ├── app.py                          # Giao diện Streamlit tối giản (2 bảng đối chiếu Xanh/Đỏ, < 10ms)
+│   └── requirements_demo.txt           # Chỉ cần streamlit, pandas, plotly
+├── docs/
+│   ├── Slide_Bao_Ve_ConCung_TwoStage_M2_LightGBM.pptx  # 13 slide bảo vệ 10 phút (Pink & Blue Modern)
+│   └── slide_charts/                   # 4 biểu đồ 250 DPI từ kết quả thật trên tập Test
 ├── notebooks/
 │   ├── 01_inspect_cleaned_data.ipynb   # Bước 1 & 2: Làm sạch, chia tập & kiểm tra dữ liệu
 │   ├── 02_stage1_candidates.ipynb      # Baseline v1 — Stage 1 (2 nguồn)
@@ -29,7 +34,7 @@ Recommendation-system-concung/
 ├── src/
 │   ├── config.py                       # Đường dẫn Drive & Config cho v1, v2 và Final Test
 │   ├── data_cleaning.py                # Bước 1: làm sạch, ép kiểu, gom giỏ, ánh xạ ID
-│   ├── split.py                        # Bước 2: chia 3 cửa sổ Train / Val / Test
+│   ├── split.py                        # Bước 2: chia 3 tập Train / Val / Test theo thời gian
 │   ├── m2_model.py                     # Bước 3: mô hình M²-gp²t bằng PyTorch (Sparse GPU)
 │   ├── candidates.py                   # Baseline v1 — Stage 1 (giữ nguyên để đối chiếu)
 │   ├── features.py                     # Baseline v1 — 19 đặc trưng
@@ -38,7 +43,10 @@ Recommendation-system-concung/
 │   ├── features_v2.py                  # Phase 2 (2B) — 44 đặc trưng nâng cao
 │   ├── ranker_v2.py                    # Phase 2 (2B) — LightGBM Binary & LambdaRank + đối chiếu v1
 │   ├── final_test.py                   # Phase 2 (2C) — Final Retrain (train+val) & Test Ablation Study
-│   └── export_demo_bundle.py           # Xuất SQLite concung_demo.db cho Demo Laptop
+│   ├── export_demo_bundle.py           # Xuất SQLite concung_demo.db cho Demo Laptop
+│   └── mlops_lifecycle.py              # MLOps: giám sát Drift, cổng Champion/Challenger, Registry & Rollback
+├── scripts/
+│   └── build_defense_slides.py         # Script dựng 13 slide bảo vệ (.pptx)
 ├── requirements.txt
 └── README.md
 ```

@@ -1,8 +1,8 @@
-"""Generate 11-slide Thesis Defense PowerPoint (.pptx) in Pink & Blue Modern style.
+"""Generate clean, minimalist 13-slide Thesis Defense PowerPoint (.pptx).
 
-Uses 100% verified metrics from the completed 644,970-user Feb 2025 Test evaluation
-(`final_test_report.json`) and embeds full 10-minute Vietnamese speaker notes.
-Upload the resulting `.pptx` directly into Canva (1-click import) or PowerPoint.
+Style: Pink & Blue Playful Modern (Con Cưng Mother & Baby edition).
+Every slide title is strictly kept single-line (< 48 chars, 21pt) with generous
+spacing so zero text overlap can occur in PowerPoint, Google Slides, or Canva.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import numpy as np
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
 # ---------------------------------------------------------------------------
@@ -31,7 +31,6 @@ BLUE_HEX = "#8EC5EE"
 BLUE_LIGHT_HEX = "#E6F2FC"
 TEAL_HEX = "#10B981"
 SLATE_HEX = "#475569"
-MUTED_HEX = "#94A3B8"
 WHITE_HEX = "#FFFFFF"
 
 BG = RGBColor(0xFD, 0xFB, 0xFA)
@@ -81,23 +80,21 @@ def generate_charts() -> dict[str, Path]:
     y = np.arange(len(methods))
     h = 0.36
 
-    fig, ax = plt.subplots(figsize=(8.8, 4.9), facecolor=BG_HEX)
+    fig, ax = plt.subplots(figsize=(8.6, 4.9), facecolor=BG_HEX)
     ax.set_facecolor(BG_HEX)
-    r_colors = [BLUE_HEX] * 8 + [ROSE_HEX]
-    n_colors = ["#CBD5E1"] * 8 + ["#F472B6"]
-    ax.barh(y - h / 2, r10, height=h, color=r_colors, label="Recall@10")
-    ax.barh(y + h / 2, ndcg, height=h, color=n_colors, label="NDCG@10")
+    ax.barh(y - h / 2, r10, height=h, color=[BLUE_HEX] * 8 + [ROSE_HEX], label="Recall@10")
+    ax.barh(y + h / 2, ndcg, height=h, color=["#CBD5E1"] * 8 + ["#F472B6"], label="NDCG@10")
     for i, (rv, nv) in enumerate(zip(r10, ndcg)):
         fw = "bold" if i == 8 else "normal"
         col = ROSE_HEX if i == 8 else NAVY_HEX
-        ax.text(rv + 0.004, i - h / 2, f"{rv:.4f}", va="center", fontsize=8.5, fontweight=fw, color=col)
+        ax.text(rv + 0.004, i - h / 2, f"{rv:.4f}", va="center", fontsize=8.6, fontweight=fw, color=col)
         ax.text(nv + 0.004, i + h / 2, f"{nv:.4f}", va="center", fontsize=8.0, color=SLATE_HEX)
     ax.set_yticks(y)
-    ax.set_yticklabels(methods, fontsize=9.2, color=NAVY_HEX)
+    ax.set_yticklabels(methods, fontsize=9.3, color=NAVY_HEX)
     ax.get_yticklabels()[8].set_fontweight("bold")
     ax.get_yticklabels()[8].set_color(ROSE_HEX)
-    ax.set_xlim(0, 0.345)
-    ax.set_xlabel("Điểm số trên 100% tập Test (644,970 khách hàng — T02/2025)", fontsize=9, color=SLATE_HEX)
+    ax.set_xlim(0, 0.348)
+    ax.set_xlabel("Điểm số trên 100% tập Test (644,970 khách hàng — T02/2025)", fontsize=9.2, color=SLATE_HEX)
     ax.grid(axis="x", linestyle="--", alpha=0.45)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -108,14 +105,14 @@ def generate_charts() -> dict[str, Path]:
     plt.close(fig)
     paths["9methods"] = p1
 
-    # --- Chart 2: Ablation Study (ALL / WARM / COLD) ---
+    # --- Chart 2: Ablation Study (ALL / WARM / COLD) — Wide & Crisp ---
     labels = ["Chỉ M²\n(Bài báo)", "Chỉ LGBM\n(Không M²)", "Two-Stage\nv1", "Two-Stage\nv2 FULL"]
     data_ab = {
-        "Tất cả (ALL)": ([0.2656, 0.2533, 0.2829, 0.2963], [0.2439, 0.2429, 0.2715, 0.2810]),
+        "Tất cả khách hàng (ALL)": ([0.2656, 0.2533, 0.2829, 0.2963], [0.2439, 0.2429, 0.2715, 0.2810]),
         "Khách cũ (WARM)": ([0.3275, 0.3075, 0.3501, 0.3617], [0.3007, 0.2968, 0.3363, 0.3450]),
         "Khách mới (COLD)": ([0.0322, 0.0490, 0.0298, 0.0496], [0.0299, 0.0398, 0.0275, 0.0398]),
     }
-    fig, axes = plt.subplots(1, 3, figsize=(11.2, 3.7), facecolor=BG_HEX)
+    fig, axes = plt.subplots(1, 3, figsize=(11.8, 4.3), facecolor=BG_HEX)
     bar_cols = ["#94A3B8", "#F59E0B", BLUE_HEX, ROSE_HEX]
     for ax, (title, (rv, nv)) in zip(axes, data_ab.items()):
         ax.set_facecolor(BG_HEX)
@@ -126,22 +123,22 @@ def generate_charts() -> dict[str, Path]:
         for bars in (b1, b2):
             for bar in bars:
                 hh = bar.get_height()
-                ax.text(bar.get_x() + bar.get_width() / 2, hh + max(rv) * 0.025, f"{hh:.3f}", ha="center", va="bottom", fontsize=7.6, color=NAVY_HEX, fontweight="bold")
+                ax.text(bar.get_x() + bar.get_width() / 2, hh + max(rv) * 0.022, f"{hh:.3f}", ha="center", va="bottom", fontsize=8.3, color=NAVY_HEX, fontweight="bold")
         ax.set_xticks(x)
-        ax.set_xticklabels(labels, fontsize=8.2, color=NAVY_HEX)
-        ax.set_title(title, fontsize=10.5, fontweight="bold", color=NAVY_HEX, pad=8)
+        ax.set_xticklabels(labels, fontsize=8.8, color=NAVY_HEX)
+        ax.set_title(title, fontsize=11, fontweight="bold", color=NAVY_HEX, pad=10)
         ax.set_ylim(0, max(rv) * 1.24)
         ax.grid(axis="y", linestyle="--", alpha=0.4)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
-    axes[0].legend(fontsize=8, loc="upper left", frameon=True, facecolor=WHITE_HEX)
+    axes[0].legend(fontsize=8.5, loc="upper left", frameon=True, facecolor=WHITE_HEX)
     plt.tight_layout()
     p2 = CHART_DIR / "chart_ablation.png"
     fig.savefig(p2, dpi=250, facecolor=BG_HEX)
     plt.close(fig)
     paths["ablation"] = p2
 
-    # --- Chart 3: Top-12 Feature Importance (Red = M², Blue = Behavior/Context) ---
+    # --- Chart 3: Top-10 Feature Importance Table/Bar Chart ---
     feats = [
         ("m2_r_hat", 33.48),
         ("m2_p_ugp", 14.48),
@@ -153,22 +150,21 @@ def generate_charts() -> dict[str, Path]:
         ("category_l3_id", 3.40),
         ("category_l2_id", 2.42),
         ("item_pop_7d", 2.06),
-        ("ui_recency_over_interval", 1.90),
-        ("num_sources", 1.74),
     ][::-1]
     f_names = [f[0] for f in feats]
     f_vals = [f[1] for f in feats]
-    f_cols = [ROSE_HEX if n.startswith("m2_") else BLUE_HEX for n in f_names]
+    f_cols = [ROSE_HEX if i >= 5 else BLUE_HEX for i in range(len(f_names))]
 
-    fig, ax = plt.subplots(figsize=(6.4, 4.3), facecolor=BG_HEX)
+    fig, ax = plt.subplots(figsize=(6.2, 4.7), facecolor=BG_HEX)
     ax.set_facecolor(BG_HEX)
-    ax.barh(f_names, f_vals, color=f_cols, height=0.68)
+    ax.barh(f_names, f_vals, color=f_cols, height=0.66)
     for i, v in enumerate(f_vals):
-        ax.text(v + 0.5, i, f"{v:.2f}%", va="center", fontsize=8.5, fontweight="bold", color=NAVY_HEX)
+        fw = "bold" if i >= 5 else "normal"
+        ax.text(v + 0.5, i, f"{v:.2f}%", va="center", fontsize=9, fontweight=fw, color=NAVY_HEX)
     ax.set_xlim(0, 40)
-    ax.set_xlabel("Tỷ trọng đóng góp Gain (%)", fontsize=9, color=SLATE_HEX)
-    ax.set_title("Top-12 Feature Importance (Đỏ = 5 đặc trưng M²: 59.36%)", fontsize=9.8, fontweight="bold", color=NAVY_HEX, pad=8)
-    ax.tick_params(axis="y", labelsize=8.6, colors=NAVY_HEX)
+    ax.set_xlabel("Tỷ lệ đóng góp Gain (%)", fontsize=9.5, color=SLATE_HEX)
+    ax.set_title("Top-10 Đặc trưng đóng góp cao nhất (Đỏ = Top-5 chính)", fontsize=10, fontweight="bold", color=NAVY_HEX, pad=10)
+    ax.tick_params(axis="y", labelsize=9.2, colors=NAVY_HEX)
     ax.grid(axis="x", linestyle="--", alpha=0.4)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -178,29 +174,29 @@ def generate_charts() -> dict[str, Path]:
     plt.close(fig)
     paths["fi"] = p3
 
-    # --- Chart 4: Stage 1 Pool Recall v1 vs v2 (TEST) ---
+    # --- Chart 4: Stage 1 Pool Recall (v1 vs v2) ---
     segs = ["Tất cả (ALL)", "Khách cũ (WARM)", "Khách mới (COLD)"]
     s1_v1 = [0.4235, 0.5114, 0.0923]
     s1_v2 = [0.4832, 0.5767, 0.1309]
     x = np.arange(len(segs))
     w = 0.34
-    fig, ax = plt.subplots(figsize=(5.6, 3.5), facecolor=BG_HEX)
+    fig, ax = plt.subplots(figsize=(5.6, 3.8), facecolor=BG_HEX)
     ax.set_facecolor(BG_HEX)
-    b1 = ax.bar(x - w / 2, s1_v1, width=w, color=BLUE_HEX, label="Stage 1 v1 (2 nguồn)")
-    b2 = ax.bar(x + w / 2, s1_v2, width=w, color=ROSE_HEX, label="Stage 1 v2 (4 nguồn)")
+    b1 = ax.bar(x - w / 2, s1_v1, width=w, color=BLUE_HEX, label="2 nguồn (M² + Pop)")
+    b2 = ax.bar(x + w / 2, s1_v2, width=w, color=ROSE_HEX, label="4 nguồn (+ ALS, Item-CF, Local Pop)")
     for bars in (b1, b2):
         for bar in bars:
             hh = bar.get_height()
-            ax.text(bar.get_x() + bar.get_width() / 2, hh + 0.012, f"{hh*100:.1f}%", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=NAVY_HEX)
+            ax.text(bar.get_x() + bar.get_width() / 2, hh + 0.014, f"{hh*100:.1f}%", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color=NAVY_HEX)
     ax.set_xticks(x)
     ax.set_xticklabels(segs, fontsize=9, color=NAVY_HEX)
-    ax.set_ylim(0, 0.68)
+    ax.set_ylim(0, 0.78)
     ax.set_ylabel("Pool Recall (Trần Stage 1)", fontsize=9, color=SLATE_HEX)
-    ax.set_title("Nâng cấp phễu lọc Stage 1 trên tập Test", fontsize=10, fontweight="bold", color=NAVY_HEX)
+    ax.set_title("Hiệu quả mở rộng phễu lọc 4 nguồn (Tập Test)", fontsize=10, fontweight="bold", color=NAVY_HEX)
     ax.grid(axis="y", linestyle="--", alpha=0.4)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.legend(fontsize=8.5, frameon=True, facecolor=WHITE_HEX)
+    ax.legend(fontsize=8.2, frameon=True, facecolor=WHITE_HEX, loc="upper right")
     plt.tight_layout()
     p4 = CHART_DIR / "chart_stage1.png"
     fig.savefig(p4, dpi=250, facecolor=BG_HEX)
@@ -211,7 +207,7 @@ def generate_charts() -> dict[str, Path]:
 
 
 # ---------------------------------------------------------------------------
-# 2. Slide Drawing Helpers (Pink & Blue Playful Modern Template)
+# 2. Slide Drawing Helpers (Guaranteed Zero Overlap)
 # ---------------------------------------------------------------------------
 def set_slide_bg(slide, color: RGBColor = BG) -> None:
     fill = slide.background.fill
@@ -242,16 +238,8 @@ def add_rounded_box(
 
 
 def add_text(
-    slide,
-    left,
-    top,
-    width,
-    height,
-    text: str,
-    size: int = 14,
-    bold: bool = False,
-    color: RGBColor = NAVY,
-    align: PP_ALIGN = PP_ALIGN.LEFT,
+    slide, left, top, width, height, text: str,
+    size: int = 14, bold: bool = False, color: RGBColor = NAVY, align: PP_ALIGN = PP_ALIGN.LEFT,
 ):
     tb = slide.shapes.add_textbox(left, top, width, height)
     tf = tb.text_frame
@@ -269,14 +257,8 @@ def add_text(
 
 
 def add_bullets(
-    slide,
-    left,
-    top,
-    width,
-    height,
-    items: list[tuple[str, str]],
-    size: int = 13.5,
-    space_after: int = 8,
+    slide, left, top, width, height, items: list[tuple[str, str]],
+    size: int = 13, space_after: int = 8,
 ):
     tb = slide.shapes.add_textbox(left, top, width, height)
     tf = tb.text_frame
@@ -285,7 +267,7 @@ def add_bullets(
     for idx, (lead, body) in enumerate(items):
         p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
         p.space_after = Pt(space_after)
-        p.line_spacing = 1.18
+        p.line_spacing = 1.2
         r0 = p.add_run()
         r0.text = "●  "
         r0.font.name = FONT
@@ -307,69 +289,50 @@ def add_bullets(
 
 
 def add_chrome(slide, slide_num: int, total: int, badge: str, title: str, subtitle: str = "") -> None:
-    """Consistent Pink & Blue Modern corner accents + clean header + page number."""
+    """Single-line crisp title + generous vertical clearance so text NEVER overlaps."""
     set_slide_bg(slide)
-    # Soft pastel corner blobs (same playful motif as the chosen Canva template)
-    add_oval(slide, Inches(11.9), Inches(-0.75), Inches(2.2), Inches(2.2), PINK)
-    add_oval(slide, Inches(-0.9), Inches(6.25), Inches(2.1), Inches(2.1), BLUE)
-    add_oval(slide, Inches(12.25), Inches(6.6), Inches(1.5), Inches(1.5), PINK_LIGHT)
+    add_oval(slide, Inches(12.05), Inches(-0.8), Inches(2.1), Inches(2.1), PINK)
+    add_oval(slide, Inches(-0.9), Inches(6.3), Inches(2.0), Inches(2.0), BLUE)
+    add_oval(slide, Inches(12.3), Inches(6.65), Inches(1.4), Inches(1.4), PINK_LIGHT)
 
-    # Category pill badge
-    pill = add_rounded_box(slide, Inches(0.65), Inches(0.32), Inches(2.5), Inches(0.34), PINK_LIGHT)
+    pill = add_rounded_box(slide, Inches(0.65), Inches(0.28), Inches(2.65), Inches(0.34), PINK_LIGHT)
     pill.adjustments[0] = 0.5
-    add_text(slide, Inches(0.72), Inches(0.35), Inches(2.36), Inches(0.28), badge, size=10.5, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
+    add_text(slide, Inches(0.72), Inches(0.31), Inches(2.5), Inches(0.28), badge, size=10.5, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
 
-    # Slide title
-    add_text(slide, Inches(0.65), Inches(0.72), Inches(11.2), Inches(0.55), title, size=23, bold=True, color=NAVY)
+    # Strictly single-line title (21pt, width 11.4")
+    add_text(slide, Inches(0.65), Inches(0.70), Inches(11.4), Inches(0.48), title, size=21, bold=True, color=NAVY)
     if subtitle:
-        add_text(slide, Inches(0.65), Inches(1.24), Inches(11.4), Inches(0.35), subtitle, size=12, color=SLATE)
+        add_text(slide, Inches(0.65), Inches(1.24), Inches(11.6), Inches(0.36), subtitle, size=12, color=SLATE)
 
-    # Footer
     add_text(
-        slide,
-        Inches(0.65),
-        Inches(7.08),
-        Inches(9.0),
-        Inches(0.3),
+        slide, Inches(0.65), Inches(7.08), Inches(9.2), Inches(0.28),
         "Đồ án: Hệ thống Gợi ý Giỏ hàng Tiếp theo Con Cưng (Two-Stage M² + LightGBM)",
-        size=9.5,
-        color=SLATE,
+        size=9.5, color=SLATE,
     )
     add_text(
-        slide,
-        Inches(11.6),
-        Inches(7.08),
-        Inches(1.1),
-        Inches(0.3),
-        f"{slide_num} / {total}",
-        size=10,
-        bold=True,
-        color=NAVY,
-        align=PP_ALIGN.RIGHT,
+        slide, Inches(11.6), Inches(7.08), Inches(1.1), Inches(0.28),
+        f"{slide_num} / {total}", size=10, bold=True, color=NAVY, align=PP_ALIGN.RIGHT,
     )
 
 
 def add_kpi_card(slide, left, top, width, height, value: str, label: str, sub: str, accent: RGBColor = ROSE, bg: RGBColor = WHITE):
     add_rounded_box(slide, left, top, width, height, bg, border_color=BORDER)
-    # Top accent bar
-    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, left + Inches(0.15), top + Inches(0.12), width - Inches(0.3), Inches(0.07))
+    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, left + Inches(0.16), top + Inches(0.12), width - Inches(0.32), Inches(0.07))
     bar.fill.solid()
     bar.fill.fore_color.rgb = accent
     bar.line.fill.background()
-    add_text(slide, left + Inches(0.12), top + Inches(0.26), width - Inches(0.24), Inches(0.5), value, size=24, bold=True, color=accent, align=PP_ALIGN.CENTER)
+    add_text(slide, left + Inches(0.12), top + Inches(0.26), width - Inches(0.24), Inches(0.48), value, size=24, bold=True, color=accent, align=PP_ALIGN.CENTER)
     add_text(slide, left + Inches(0.12), top + Inches(0.78), width - Inches(0.24), Inches(0.32), label, size=11.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
     if sub:
-        add_text(slide, left + Inches(0.12), top + Inches(1.08), width - Inches(0.24), Inches(0.32), sub, size=9.8, color=SLATE, align=PP_ALIGN.CENTER)
+        add_text(slide, left + Inches(0.12), top + Inches(1.10), width - Inches(0.24), Inches(0.30), sub, size=9.8, color=SLATE, align=PP_ALIGN.CENTER)
 
 
 def set_notes(slide, text: str) -> None:
-    notes_slide = slide.notes_slide
-    tf = notes_slide.notes_text_frame
-    tf.text = text.strip()
+    slide.notes_slide.notes_text_frame.text = text.strip()
 
 
 # ---------------------------------------------------------------------------
-# 3. Build 11 Complete Slides (10-Minute Defense Pacing)
+# 3. Build 13 Clean, Airy Slides (10-Minute Defense Pacing)
 # ---------------------------------------------------------------------------
 def build_deck() -> Path:
     charts = generate_charts()
@@ -377,426 +340,426 @@ def build_deck() -> Path:
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
-    TOTAL = 11
+    TOTAL = 13
 
     # =========================================================================
-    # SLIDE 1: COVER (Pink & Blue Playful Modern Cover)
+    # SLIDE 1: TRANG BÌA
     # =========================================================================
     s1 = prs.slides.add_slide(blank)
     set_slide_bg(s1)
-    # Organic corner pastel blobs matching the exact chosen Canva template
     add_oval(s1, Inches(-1.1), Inches(-1.1), Inches(4.0), Inches(3.6), PINK)
     add_oval(s1, Inches(10.6), Inches(-0.9), Inches(3.6), Inches(3.2), BLUE)
     add_oval(s1, Inches(-0.9), Inches(4.8), Inches(3.8), Inches(3.5), BLUE)
     add_oval(s1, Inches(10.2), Inches(4.7), Inches(4.0), Inches(3.6), PINK)
 
-    # Top badge
     b_pill = add_rounded_box(s1, Inches(4.45), Inches(1.35), Inches(4.43), Inches(0.46), BLUE_LIGHT)
     b_pill.adjustments[0] = 0.5
-    add_text(s1, Inches(4.5), Inches(1.4), Inches(4.33), Inches(0.36), "BÁO CÁO ĐỒ ÁN CHUYÊN NGÀNH / TỐT NGHIỆP", size=11.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
+    add_text(s1, Inches(4.5), Inches(1.40), Inches(4.33), Inches(0.36), "BÁO CÁO ĐỒ ÁN CHUYÊN NGÀNH / TỐT NGHIỆP", size=11.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
 
     add_text(
-        s1, Inches(1.4), Inches(2.05), Inches(10.53), Inches(1.6),
+        s1, Inches(1.3), Inches(2.05), Inches(10.73), Inches(1.55),
         "XÂY DỰNG HỆ THỐNG GỢI Ý GIỎ HÀNG TIẾP THEO\nCHO CHUỖI BÁN LẺ CON CƯNG",
-        size=31, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
+        size=30, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
     )
     add_text(
-        s1, Inches(2.0), Inches(3.65), Inches(9.33), Inches(0.65),
-        "Kiến trúc Hai tầng (Two-Stage): Kết hợp Mô hình M²-gp²t, Đa nguồn Ứng viên & LightGBM LambdaRank",
-        size=16, bold=True, color=ROSE, align=PP_ALIGN.CENTER,
+        s1, Inches(2.0), Inches(3.65), Inches(9.33), Inches(0.55),
+        "Kiến trúc Hai tầng (Two-Stage): Kết hợp Mô hình M²-gp²t & LightGBM",
+        size=16.5, bold=True, color=ROSE, align=PP_ALIGN.CENTER,
     )
 
-    info_pill = add_rounded_box(s1, Inches(3.35), Inches(4.65), Inches(6.63), Inches(1.45), PINK_LIGHT, border_color=PINK)
+    add_rounded_box(s1, Inches(3.35), Inches(4.60), Inches(6.63), Inches(1.45), PINK_LIGHT, border_color=PINK)
     add_text(
-        s1, Inches(3.55), Inches(4.8), Inches(6.23), Inches(1.15),
+        s1, Inches(3.55), Inches(4.78), Inches(6.23), Inches(1.12),
         "Sinh viên thực hiện: Phan Vũ Anh Tuấn (MSSV: 23521727)\n"
         "Giảng viên hướng dẫn: [Điền tên GVHD]\n"
-        "Thời lượng trình bày: 10 phút (kèm Demo trực tiếp)",
-        size=13.5, bold=False, color=NAVY, align=PP_ALIGN.CENTER,
+        "Thời lượng trình bày: 10 phút",
+        size=13.5, color=NAVY, align=PP_ALIGN.CENTER,
     )
     set_notes(s1, """[0:00 – 0:20 | 20 giây]
 Kính chào quý thầy cô trong hội đồng. Em là Phan Vũ Anh Tuấn.
-Hôm nay em xin trình bày đề tài: "Xây dựng Hệ thống Gợi ý Giỏ hàng Tiếp theo (Next-Basket Recommendation) cho chuỗi bán lẻ Mẹ & Bé Con Cưng" theo kiến trúc Hai tầng kết hợp mô hình M² và LightGBM.
-Bài trình bày gồm 10 phút, bao gồm phần Demo trực tiếp trên dữ liệu thật.""")
+Hôm nay em xin trình bày đề tài xây dựng Hệ thống Gợi ý Giỏ hàng Tiếp theo cho chuỗi bán lẻ Mẹ & Bé Con Cưng, kết hợp mô hình M² và LightGBM theo kiến trúc hai tầng.""")
 
     # =========================================================================
-    # SLIDE 2: BÀI TOÁN & 3 THÁCH THỨC THỰC TẾ
+    # SLIDE 2: GIỚI THIỆU BÀI TOÁN GỢI Ý TÃ, SỮA TẠI CON CƯNG (MỚI)
     # =========================================================================
     s2 = prs.slides.add_slide(blank)
     add_chrome(
-        s2, 2, TOTAL, "01 • ĐẶT VẤN ĐỀ",
-        "Bài toán Next-Basket Recommendation & 3 Thách thức tại Con Cưng",
-        "Mục tiêu: Dự đoán Top-10 sản phẩm khách hàng sẽ mua trong tháng tiếp theo (T02/2025) từ 27,332 sản phẩm.",
+        s2, 2, TOTAL, "01 • GIỚI THIỆU BÀI TOÁN",
+        "Bài toán Gợi ý Sản phẩm Mẹ & Bé (Tã, Sữa)",
+        "Làm sao dự đoán chính xác Top-10 sản phẩm khách hàng sẽ mua trong tháng tiếp theo?",
     )
-    add_kpi_card(s2, Inches(0.65), Inches(1.75), Inches(2.85), Inches(1.45), "38.49M", "Dòng giao dịch sạch", "13 tháng (01/2024 – 01/2025)", ROSE)
-    add_kpi_card(s2, Inches(3.72), Inches(1.75), Inches(2.85), Inches(1.45), "2.57M", "Khách hàng có giao dịch", "Trong tổng 4.57M hồ sơ KH", NAVY)
-    add_kpi_card(s2, Inches(6.79), Inches(1.75), Inches(2.85), Inches(1.45), "27,332", "Sản phẩm Mẹ & Bé", "Sữa, tã, ăn dặm, thời trang...", BLUE)
-    add_kpi_card(s2, Inches(9.86), Inches(1.75), Inches(2.82), Inches(1.45), "~4.1 món", "Giỏ hàng TB / tháng", "Tỷ lệ mua lặp lại ~27.5%", TEAL)
-
-    # 3 challenge cards
-    challenges = [
-        ("1. Quy mô lớn & Tràn RAM", "Ma trận 2.57M KH × 27,332 SP nếu bung dày tốn ~270 GB RAM; tập ứng viên lên tới ~70 triệu dòng/tháng.", PINK_LIGHT, ROSE),
-        ("2. Mất cân bằng nhãn cực nặng", "Trong phễu ứng viên ~107 món/KH, có >98% nhãn âm (không mua) và <2% nhãn dương (mua thật).", BLUE_LIGHT, NAVY),
-        ("3. Cold-start (~21% khách mới)", "644,970 KH tập Test có 135,235 KH mới tinh chưa từng mua trước đó → mô hình lọc cộng tác truyền thống bó tay.", PINK_LIGHT, ROSE),
+    cards_s2 = [
+        ("Đặc thù mua sắm tại Con Cưng", "Khách hàng chủ yếu là ba mẹ mua tã, sữa bột, khăn ướt, đồ ăn dặm.\n\nNhu cầu diễn ra định kỳ mỗi tháng nhưng thay đổi liên tục khi bé lớn lên.", PINK_LIGHT, ROSE),
+        ("Hai hành vi diễn ra song song", "• Mua lặp lại (Repeat): Hết bịch tã, hết hộp sữa quen lại mua tiếp.\n\n• Khám phá món mới (Explore): Bé lớn lên đổi tã size S → M → L, đổi sữa số 1 → số 2.", BLUE_LIGHT, NAVY),
+        ("Mục tiêu của hệ thống", "Từ lịch sử giỏ hàng quá khứ, dự đoán Top-10 sản phẩm khách sẽ mua ở tháng kế tiếp.\n\nGiúp khách tìm nhanh đúng món cần, tăng trải nghiệm & doanh thu.", WHITE, TEAL),
     ]
-    for i, (ctitle, cbody, cbg, cacc) in enumerate(challenges):
-        left = Inches(0.65 + i * 4.08)
-        add_rounded_box(s2, left, Inches(3.55), Inches(3.88), Inches(3.15), cbg, border_color=BORDER)
-        add_text(s2, left + Inches(0.2), Inches(3.75), Inches(3.48), Inches(0.5), ctitle, size=14.5, bold=True, color=cacc)
-        add_text(s2, left + Inches(0.2), Inches(4.35), Inches(3.48), Inches(2.15), cbody, size=12.8, color=NAVY)
+    for i, (t, b, bgc, acc) in enumerate(cards_s2):
+        left = Inches(0.65 + i * 4.1)
+        add_rounded_box(s2, left, Inches(1.95), Inches(3.88), Inches(4.55), bgc, border_color=acc)
+        add_text(s2, left + Inches(0.22), Inches(2.2), Inches(3.44), Inches(0.6), t, size=15.5, bold=True, color=acc)
+        add_text(s2, left + Inches(0.22), Inches(2.95), Inches(3.44), Inches(3.3), b, size=13.2, color=NAVY)
 
-    set_notes(s2, """[0:20 – 1:10 | 50 giây]
-Bài toán đặt ra là dự đoán Top-10 sản phẩm mỗi khách hàng sẽ mua trong tháng tiếp theo trên dữ liệu thực tế của Con Cưng: gần 38.5 triệu dòng giao dịch trong 13 tháng, 2.57 triệu khách hàng và 27,332 sản phẩm.
-Điểm đặc thù của ngành Mẹ & Bé là tính chu kỳ (mua tã, sữa định kỳ) xen lẫn khám phá món mới khi bé lớn lên.
-Em đối mặt 3 thách thức kỹ thuật chính: (1) Dữ liệu lớn rất dễ tràn RAM, (2) Mất cân bằng nhãn trên 98% âm, và (3) Gần 21% khách hàng tập Test là khách mới tinh Cold-start.""")
+    set_notes(s2, """[0:20 – 1:05 | 45 giây]
+Trước hết, em xin giới thiệu ngắn gọn về bài toán tại chuỗi bán lẻ Mẹ & Bé Con Cưng.
+Khách hàng của Con Cưng chủ yếu là các bậc phụ huynh mua tã, sữa, đồ ăn dặm. Hành vi mua sắm có 2 đặc thù song song: vừa mua lặp lại theo chu kỳ khi hết tã/sữa, vừa thay đổi sản phẩm mới khi em bé lớn dần như lên size tã hoặc đổi số sữa.
+Vì vậy mục tiêu đề tài là xây dựng hệ thống dự đoán Top-10 sản phẩm phù hợp nhất cho từng khách hàng trong tháng tiếp theo.""")
 
     # =========================================================================
-    # SLIDE 3: DỮ LIỆU & TEMPORAL SPLIT CHỐNG RÒ RỈ
+    # SLIDE 3: GIỚI THIỆU BỘ DỮ LIỆU NGẮN GỌN & 3 THÁCH THỨC (ĐÃ SỬA ĐÈ CHỮ)
     # =========================================================================
     s3 = prs.slides.add_slide(blank)
     add_chrome(
-        s3, 3, TOTAL, "02 • DỮ LIỆU & CHIA TẬP",
-        "Làm sạch Dữ liệu & Chia tập theo Thời gian (Temporal Split)",
-        "Đảm bảo 6/6 Sanity Checks PASS và tuyệt đối không rò rỉ dữ liệu tương lai (Zero Data Leakage).",
+        s3, 3, TOTAL, "02 • BỘ DỮ LIỆU",
+        "Tổng quan Bộ dữ liệu Con Cưng & Thách thức",
+        "Dữ liệu giao dịch thực tế trong 13 tháng (01/2024 – 01/2025) và tập đánh giá T02/2025.",
     )
-    # Left box: Cleaning highlights
-    add_rounded_box(s3, Inches(0.65), Inches(1.75), Inches(5.35), Inches(4.95), WHITE, border_color=BORDER)
-    add_text(s3, Inches(0.85), Inches(1.92), Inches(4.95), Inches(0.4), "Xử lý & Làm sạch Dữ liệu (6/6 PASS)", size=15, bold=True, color=ROSE)
-    add_bullets(
-        s3, Inches(0.85), Inches(2.42), Inches(4.95), Inches(4.1),
-        [
-            ("Giữ item_id dạng chuỗi:", "9,846/27,332 SP (~36%) có số '0' ở đầu → ánh xạ item_idx (int32)."),
-            ("Gom giỏ theo (khách, ngày):", "Tạo 14.99M giỏ hàng sạch, loại bỏ trùng lặp hóa đơn trong ngày."),
-            ("Không xóa sale_status = 0:", "Phát hiện ~16.5% giao dịch thật ở Ground Truth có sale_status = 0 → giữ lại làm đặc trưng."),
-            ("Nhân khẩu học 0% thiếu:", "Chuẩn hóa Unicode NFC cho 6 cột user (tỉnh, vùng, giới tính, hạng, app) → chìa khóa cứu Cold-start."),
-            ("Xác minh Ground Truth:", "Đối chiếu 01-2025.pkl xác nhận final_groundtruth.pkl là T02/2025 → bổ sung T01/2025 vào lịch sử."),
-        ],
-        size=12, space_after=9,
-    )
+    add_kpi_card(s3, Inches(0.65), Inches(1.82), Inches(2.85), Inches(1.50), "38.49M", "Giao dịch sạch", "Từ 01/2024 đến 01/2025", ROSE)
+    add_kpi_card(s3, Inches(3.72), Inches(1.82), Inches(2.85), Inches(1.50), "2.57M", "Khách hàng", "Trong 4.57M hồ sơ KH", NAVY)
+    add_kpi_card(s3, Inches(6.79), Inches(1.82), Inches(2.85), Inches(1.50), "27,332", "Sản phẩm", "Đa dạng tã, sữa, đồ bé", BLUE)
+    add_kpi_card(s3, Inches(9.86), Inches(1.82), Inches(2.82), Inches(1.50), "~4.1 món", "TB giỏ hàng / tháng", "Tỷ lệ mua lại ~27.5%", TEAL)
 
-    # Right box: 3 Temporal Windows diagram
-    add_rounded_box(s3, Inches(6.25), Inches(1.75), Inches(6.42), Inches(4.95), BLUE_LIGHT, border_color=BLUE)
-    add_text(s3, Inches(6.45), Inches(1.92), Inches(6.0), Inches(0.4), "3 Cửa sổ Thời gian Trượt (Sliding Temporal Split)", size=15, bold=True, color=NAVY)
-
-    windows = [
-        ("Tập TRAIN", "Lịch sử: 01/2024 → 11/2024 (11 tháng)", "Nhãn: T12/2024\n628,069 KH", WHITE, BLUE),
-        ("Tập VAL (Chọn mô hình)", "Lịch sử: 01/2024 → 12/2024 (12 tháng)", "Nhãn: T01/2025\n650,348 KH", WHITE, BLUE),
-        ("Tập TEST (Chấm 1 lần cuối)", "Lịch sử: 01/2024 → 01/2025 (13 tháng)", "Ground Truth T02/2025\n644,970 KH", PINK_LIGHT, ROSE),
+    challenges = [
+        ("1. Số lượng sản phẩm lớn", "Cần chọn đúng 10 món phù hợp nhất trong 27,332 sản phẩm cho hơn 644,000 khách hàng.", PINK_LIGHT, ROSE),
+        ("2. Mất cân bằng dữ liệu", "Mỗi khách chỉ mua ~4 món/tháng → hơn 98% cặp (khách, sản phẩm) là không mua.", BLUE_LIGHT, NAVY),
+        ("3. Khách hàng mới (Cold-start)", "Khoảng 21% khách ở tập Test (135,235 người) chưa từng có lịch sử mua trước đó.", PINK_LIGHT, ROSE),
     ]
-    for i, (wname, whist, wlbl, wbg, wacc) in enumerate(windows):
-        y0 = Inches(2.55 + i * 1.25)
-        add_text(s3, Inches(6.45), y0 - Inches(0.02), Inches(5.8), Inches(0.28), wname, size=12, bold=True, color=NAVY)
-        b_hist = add_rounded_box(s3, Inches(6.45), y0 + Inches(0.28), Inches(3.85), Inches(0.68), wbg, border_color=wacc)
-        add_text(s3, Inches(6.52), y0 + Inches(0.42), Inches(3.72), Inches(0.42), whist, size=10.8, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
-        b_lbl = add_rounded_box(s3, Inches(10.42), y0 + Inches(0.28), Inches(2.05), Inches(0.68), wacc)
-        add_text(s3, Inches(10.45), y0 + Inches(0.32), Inches(1.98), Inches(0.6), wlbl, size=10, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+    for i, (ct, cb, cbg, cacc) in enumerate(challenges):
+        left = Inches(0.65 + i * 4.1)
+        add_rounded_box(s3, left, Inches(3.72), Inches(3.88), Inches(2.75), cbg, border_color=BORDER)
+        add_text(s3, left + Inches(0.22), Inches(3.98), Inches(3.44), Inches(0.55), ct, size=14.5, bold=True, color=cacc)
+        add_text(s3, left + Inches(0.22), Inches(4.65), Inches(3.44), Inches(1.6), cb, size=13, color=NAVY)
 
-    add_text(
-        s3, Inches(6.45), Inches(6.22), Inches(6.0), Inches(0.38),
-        "★ Final Retrain: Khóa siêu tham số trên VAL → gộp nhãn Train + Val train lại trước khi chấm Test.",
-        size=10.5, bold=True, color=ROSE,
-    )
-    set_notes(s3, """[1:10 – 2:00 | 50 giây]
-Trước khi mô hình hóa, em làm sạch 72 file dữ liệu gốc cùng dữ liệu tháng 01/2025 với 6 kiểm tra toàn vẹn đều đạt 100%.
-Một phát hiện quan trọng là giữ lại các sản phẩm có sale_status=0 vì tới 16.5% đơn mua thật nằm trong nhóm này, và giữ nguyên 0 ở đầu mã sản phẩm.
-Về chia tập, em dùng Temporal Split trượt theo thời gian: Train học 11 tháng dự đoán T12/2024, Validation học 12 tháng dự đoán T01/2025 để chọn siêu tham số, và cuối cùng gộp Train+Val để chấm đúng 1 lần duy nhất trên Ground Truth T02/2025 (644,970 khách hàng).""")
+    set_notes(s3, """[1:05 – 1:45 | 40 giây]
+Về bộ dữ liệu, em làm việc trên 38.49 triệu giao dịch thực tế trong 13 tháng của 2.57 triệu khách hàng trên 27,332 sản phẩm, trung bình mỗi khách mua khoảng 4.1 món một tháng.
+Bài toán gặp 3 thách thức chính: không gian 27,332 sản phẩm rất lớn, dữ liệu mất cân bằng trên 98% nhãn không mua, và khoảng 21% khách tập đánh giá là khách mới tinh chưa có lịch sử giao dịch.""")
 
     # =========================================================================
-    # SLIDE 4: KIẾN TRÚC TỔNG THỂ TWO-STAGE (v1 -> v2)
+    # SLIDE 4: TỔNG QUAN QUY TRÌNH THỰC HIỆN (MỚI — OVERVIEW)
     # =========================================================================
     s4 = prs.slides.add_slide(blank)
     add_chrome(
-        s4, 4, TOTAL, "03 • KIẾN TRÚC HỆ THỐNG",
-        "Kiến trúc Hai tầng (Two-Stage): Lọc Đa nguồn → Tái xếp hạng LightGBM",
-        "Thu hẹp không gian tìm kiếm từ 27,332 SP → ~107 ứng viên (Stage 1) → Top-10 tối ưu (Stage 2).",
+        s4, 4, TOTAL, "03 • TỔNG QUAN",
+        "Tổng quan Quy trình Thực hiện Đồ án",
+        "Bức tranh toàn cục gồm 4 giai đoạn trước khi đi vào chi tiết từng thành phần.",
     )
-    # 4 pipeline boxes left-to-right
-    boxes = [
-        ("ĐẦU VÀO", "27,332 SP\n38.49M giao dịch\nHồ sơ 4.57M KH", WHITE, NAVY),
-        ("STAGE 1 v2\n(4 Nguồn Ứng viên)", "• M²-gp²t (Top-80)\n• Implicit ALS (Top-30)\n• Item-CF 180d (Top-30)\n• Global & Local Pop 30d\n→ ~107 món/KH", PINK_LIGHT, ROSE),
-        ("STAGE 2 v2\n(44 Đặc trưng + Ranker)", "• 12 tín hiệu 4 nguồn\n• Chu kỳ mua lặp lại\n• Brand/Category (món mới)\n• 5 cột nhân khẩu học\n→ LightGBM LambdaRank", BLUE_LIGHT, NAVY),
-        ("ĐẦU RA\n(Top-10 / Serving)", "Top-10 cá nhân hóa\nLưu sẵn SQLite/Redis\nTra cứu < 10ms\n(0% tải AI client)", WHITE, TEAL),
+    overview_steps = [
+        ("BƯỚC 1", "Làm sạch &\nChia tập dữ liệu", "Gom giỏ theo ngày,\nchuẩn hóa thông tin,\nchia 3 tập Train / Val / Test\ntheo đúng mốc thời gian.", PINK_LIGHT, ROSE),
+        ("BƯỚC 2", "Tầng 1 (Stage 1)\nLọc ứng viên", "Kết hợp M²-gp²t cùng\nALS, Item-CF & Pop\nđể rút gọn 27,332 SP\nxuống ~107 ứng viên.", BLUE_LIGHT, NAVY),
+        ("BƯỚC 3", "Tầng 2 (Stage 2)\nXếp hạng LightGBM", "Trích xuất 44 đặc trưng\n(điểm M², chu kỳ, hãng,\nnhân khẩu học) để xếp\nhạng ra Top-10.", PINK_LIGHT, ROSE),
+        ("BƯỚC 4", "Đánh giá &\nTự cải tiến MLOps", "Đo trên 644,970 KH\nTest, so sánh 9 mô hình\nvà xây dựng vòng đời\ntự động cập nhật.", BLUE_LIGHT, TEAL),
     ]
-    for i, (ht, bd, bgc, acc) in enumerate(boxes):
+    for i, (num, st_title, st_desc, bgc, acc) in enumerate(overview_steps):
         left = Inches(0.55 + i * 3.12)
-        add_rounded_box(s4, left, Inches(1.85), Inches(2.82), Inches(3.25), bgc, border_color=acc)
-        hdr = add_rounded_box(s4, left + Inches(0.12), Inches(1.98), Inches(2.58), Inches(0.62), acc)
-        add_text(s4, left + Inches(0.16), Inches(2.02), Inches(2.5), Inches(0.54), ht, size=11.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
-        add_text(s4, left + Inches(0.18), Inches(2.74), Inches(2.46), Inches(2.2), bd, size=11.5, color=NAVY)
+        add_rounded_box(s4, left, Inches(1.95), Inches(2.82), Inches(4.55), bgc, border_color=acc)
+        badge = add_rounded_box(s4, left + Inches(0.65), Inches(2.18), Inches(1.52), Inches(0.42), acc)
+        badge.adjustments[0] = 0.5
+        add_text(s4, left + Inches(0.65), Inches(2.22), Inches(1.52), Inches(0.34), num, size=11.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+        add_text(s4, left + Inches(0.18), Inches(2.82), Inches(2.46), Inches(0.95), st_title, size=15, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
+        add_text(s4, left + Inches(0.20), Inches(3.85), Inches(2.42), Inches(2.35), st_desc, size=12.5, color=SLATE, align=PP_ALIGN.CENTER)
         if i < 3:
-            add_text(s4, left + Inches(2.82), Inches(3.15), Inches(0.32), Inches(0.5), "➜", size=20, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
+            add_text(s4, left + Inches(2.82), Inches(3.95), Inches(0.32), Inches(0.5), "➜", size=20, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
 
-    # Bottom comparison strip: v1 -> v2
-    add_rounded_box(s4, Inches(0.55), Inches(5.38), Inches(12.22), Inches(1.42), WHITE, border_color=PINK)
-    add_text(s4, Inches(0.8), Inches(5.5), Inches(11.7), Inches(0.32), "Lộ trình nâng cấp có đối chứng (Giữ nguyên 100% Baseline v1 để so sánh):", size=12.5, bold=True, color=ROSE)
-    add_text(
-        s4, Inches(0.8), Inches(5.88), Inches(11.7), Inches(0.8),
-        "• Baseline v1: Stage 1 (2 nguồn: M² Top-50 + Pop30d Top-50)  +  Stage 2 (19 đặc trưng + LightGBM Binary)\n"
-        "• Phiên bản v2 (Đề xuất): Stage 1 (4 nguồn đa dạng + Local Pop)  +  Stage 2 (44 đặc trưng + LightGBM LambdaRank, Final Retrain)",
-        size=12, color=NAVY,
-    )
-    set_notes(s4, """[2:00 – 3:00 | 60 giây]
-Để vừa đảm bảo tốc độ trên 27,332 sản phẩm vừa đạt độ chính xác cao, em thiết kế kiến trúc Hai tầng tiêu chuẩn công nghiệp.
-Tầng 1 đóng vai trò phễu lọc nhanh, kết hợp 4 nguồn bổ trợ nhau để rút từ 27,332 xuống còn khoảng 107 ứng viên tiềm năng nhất cho mỗi khách hàng.
-Tầng 2 trích xuất 44 đặc trưng hành vi, chu kỳ và nhân khẩu học rồi dùng LightGBM LambdaRank chấm điểm và xếp hạng lại ra Top-10 cuối cùng.
-Em xây dựng theo 2 phiên bản v1 và v2 tách biệt hoàn toàn để đối chứng hiệu quả từng cải tiến.""")
+    set_notes(s4, """[1:45 – 2:25 | 40 giây]
+Để quý thầy cô dễ theo dõi, đây là tổng quan 4 bước chính của toàn bộ đề tài:
+Bước 1 là làm sạch dữ liệu và chia tập theo thời gian.
+Bước 2 là Tầng 1 lọc ứng viên kết hợp bài báo M² cùng 3 nguồn bổ trợ.
+Bước 3 là Tầng 2 dùng LightGBM với 44 đặc trưng để chấm điểm và xếp hạng ra Top-10.
+Và Bước 4 là đánh giá toàn diện trên tập Test T02/2025 kèm vòng đời tự cải tiến MLOps.""")
 
     # =========================================================================
-    # SLIDE 5: STAGE 1 — M²-gp²t & 4 NGUỒN ỨNG VIÊN
+    # SLIDE 5: LÀM SẠCH & CHIA TẬP THEO THỜI GIAN (ĐÃ BỎ TỪ KHÓ HIỂU)
     # =========================================================================
     s5 = prs.slides.add_slide(blank)
     add_chrome(
-        s5, 5, TOTAL, "04 • STAGE 1 (CANDIDATES)",
-        "Trụ cột M²-gp²t (Sparse GPU) & Mở rộng Phễu lọc 4 Nguồn",
-        "Kết hợp sức mạnh dự đoán mua lặp lại của bài báo M² với 3 nguồn khám phá & địa phương.",
+        s5, 5, TOTAL, "04 • TIỀN XỬ LÝ",
+        "Làm sạch Dữ liệu & Chia tập theo Thời gian",
+        "Đảm bảo dữ liệu sạch, nhất quán và tách biệt hoàn toàn quá khứ với tương lai.",
     )
-    add_rounded_box(s5, Inches(0.65), Inches(1.75), Inches(6.05), Inches(4.95), WHITE, border_color=BORDER)
-    add_text(s5, Inches(0.85), Inches(1.92), Inches(5.65), Inches(0.38), "Cơ chế bài báo M²-gp²t (Peng et al., IEEE TKDE)", size=14.5, bold=True, color=ROSE)
+    add_rounded_box(s5, Inches(0.65), Inches(1.85), Inches(5.45), Inches(4.75), WHITE, border_color=BORDER)
+    add_text(s5, Inches(0.88), Inches(2.05), Inches(5.0), Inches(0.4), "Các bước làm sạch chính", size=15.5, bold=True, color=ROSE)
     add_bullets(
-        s5, Inches(0.85), Inches(2.4), Inches(5.65), Inches(4.15),
+        s5, Inches(0.88), Inches(2.60), Inches(5.0), Inches(3.8),
         [
-            ("Công thức lai cá nhân hóa:", "r̂ = α_u · P_UGP (thói quen mua lặp lại) + (1 - α_u) · S_TPI (chuyển đổi giỏ hàng theo thời gian)."),
-            ("Tối ưu Sparse GPU (tăng tốc 7.5×):", "Thay .toarray() 388 GB/epoch bằng F.embedding_bag trên ma trận thưa CSR → giảm từ 163s xuống 21.6s/epoch trên GPU T4 (sai số < 10⁻⁸)."),
-            ("ALS & Item-CF 180d:", "Bổ sung khả năng gợi ý món MỚI chưa từng mua (đóng góp >73,000 lượt trúng độc quyền trên VAL)."),
-            ("Local Pop 30d (Cửa hàng/Tỉnh):", "Phá băng Cold-start cho 135k khách mới nhờ phản ánh gu mua sắm theo vùng miền."),
+            ("Giữ đúng mã sản phẩm:", "Bảo toàn số '0' ở đầu của 9,846 mã sản phẩm."),
+            ("Gom giỏ hàng theo ngày:", "Mỗi cặp (khách hàng, ngày) tạo thành 1 giỏ hàng duy nhất (14.99M giỏ)."),
+            ("Giữ lại sản phẩm sale_status = 0:", "Tránh mất ~16.5% giao dịch thật xuất hiện trong tập đánh giá."),
+            ("Chuẩn hóa thông tin khách hàng:", "6 trường nhân khẩu học (tỉnh, vùng, giới tính, hạng...) đầy đủ 100%."),
         ],
-        size=12, space_after=9,
+        size=12.8, space_after=12,
     )
 
-    s5.shapes.add_picture(str(charts["stage1"]), Inches(6.9), Inches(1.85), width=Inches(5.8))
-    add_rounded_box(s5, Inches(6.9), Inches(5.55), Inches(5.8), Inches(1.15), PINK_LIGHT, border_color=PINK)
-    add_text(
-        s5, Inches(7.1), Inches(5.68), Inches(5.4), Inches(0.9),
-        "Kết quả Stage 1 v2 trên Tập Test:\n"
-        "• PoolRecall tăng +5.97% (42.35% → 48.32%)\n"
-        "• Warm: 57.67% (+6.53%)  |  Cold: 13.09% (+3.86%)",
-        size=12, bold=True, color=NAVY,
-    )
-    set_notes(s5, """[3:00 – 4:00 | 60 giây]
-Trụ cột của Tầng 1 là mô hình M²-gp²t từ bài báo IEEE TKDE, kết hợp sở thích cá nhân lặp lại và xu hướng chuyển đổi giỏ hàng bằng trọng số α_u học riêng cho từng khách.
-Về kỹ thuật, bản cài đặt ban đầu tốn 163 giây mỗi epoch do chuyển ma trận dày lên GPU; em đã tối ưu bằng phép toán thưa F.embedding_bag trên CSR giúp tăng tốc 7.5 lần xuống còn 21.6 giây/epoch với độ chính xác tương đương tuyệt đối.
-Kết hợp thêm ALS, Item-CF 180 ngày và Popularity địa phương giúp nâng trần PoolRecall trên tập Test thêm gần 6%, lên mức 48.32%.""")
+    add_rounded_box(s5, Inches(6.35), Inches(1.85), Inches(6.32), Inches(4.75), BLUE_LIGHT, border_color=BLUE)
+    add_text(s5, Inches(6.58), Inches(2.05), Inches(5.85), Inches(0.4), "Phân chia 3 tập Train / Validation / Test", size=15.5, bold=True, color=NAVY)
+
+    windows = [
+        ("Tập TRAIN (Huấn luyện)", "Lịch sử: 01/2024 → 11/2024", "Dự đoán T12/2024\n628,069 KH", WHITE, BLUE),
+        ("Tập VAL (Tinh chỉnh)", "Lịch sử: 01/2024 → 12/2024", "Dự đoán T01/2025\n650,348 KH", WHITE, BLUE),
+        ("Tập TEST (Đánh giá cuối)", "Lịch sử: 01/2024 → 01/2025", "Đáp án T02/2025\n644,970 KH", PINK_LIGHT, ROSE),
+    ]
+    for i, (wname, whist, wlbl, wbg, wacc) in enumerate(windows):
+        y0 = Inches(2.72 + i * 1.25)
+        add_text(s5, Inches(6.58), y0, Inches(5.8), Inches(0.28), wname, size=12.5, bold=True, color=NAVY)
+        add_rounded_box(s5, Inches(6.58), y0 + Inches(0.32), Inches(3.55), Inches(0.68), wbg, border_color=wacc)
+        add_text(s5, Inches(6.64), y0 + Inches(0.47), Inches(3.43), Inches(0.38), whist, size=11.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
+        add_rounded_box(s5, Inches(10.25), y0 + Inches(0.32), Inches(2.18), Inches(0.68), wacc)
+        add_text(s5, Inches(10.28), y0 + Inches(0.37), Inches(2.12), Inches(0.58), wlbl, size=10.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+
+    set_notes(s5, """[2:25 – 3:10 | 45 giây]
+Ở bước tiền xử lý, em chuẩn hóa mã sản phẩm tránh mất số 0 đầu, gom giỏ hàng theo từng ngày để phản ánh đúng mỗi lần đi mua sắm, và giữ lại các sản phẩm có sale_status=0 vì thực tế chúng vẫn xuất hiện nhiều trong tập Ground Truth.
+Dữ liệu được chia hoàn toàn theo mốc thời gian: tập Train học từ tháng 1 đến 11/2024 để đoán tháng 12; tập Val học đến hết tháng 12 để đoán tháng 1/2025; và tập Test dùng đủ 13 tháng để đánh giá trên đáp án thật tháng 2/2025.""")
 
     # =========================================================================
-    # SLIDE 6: STAGE 2 — 44 ĐẶC TRƯNG, LAMBDARANK & TỐI ƯU RAM
+    # SLIDE 6: KIẾN TRÚC HỆ THỐNG HAI TẦNG (ĐÃ BỎ Ô LỘ TRÌNH V1->V2)
     # =========================================================================
     s6 = prs.slides.add_slide(blank)
     add_chrome(
-        s6, 6, TOTAL, "05 • STAGE 2 (RANKING)",
-        "44 Đặc trưng Chuyên biệt Con Cưng, LambdaRank & Tối ưu Bộ nhớ",
-        "Khai thác chu kỳ tiêu dùng Mẹ & Bé, xử lý 70 triệu dòng ứng viên chỉ tốn 9.2 GB RAM.",
+        s6, 6, TOTAL, "05 • KIẾN TRÚC HỆ THỐNG",
+        "Kiến trúc Hai tầng (Two-Stage Recommendation)",
+        "Tách bài toán thành 2 bước rõ ràng: Lọc nhanh ứng viên (Stage 1) → Xếp hạng tinh (Stage 2).",
     )
-    # 5 feature groups on left
-    add_rounded_box(s6, Inches(0.65), Inches(1.75), Inches(6.35), Inches(4.95), WHITE, border_color=BORDER)
-    add_text(s6, Inches(0.85), Inches(1.92), Inches(5.95), Inches(0.38), "5 Nhóm Đặc trưng (44 cột — 100% tính ≤ cutoff_date)", size=14.5, bold=True, color=NAVY)
-    add_bullets(
-        s6, Inches(0.85), Inches(2.4), Inches(5.95), Inches(4.2),
-        [
-            ("1. Tín hiệu 4 nguồn Stage 1 (12):", "Điểm & hạng từ M², ALS, Item-CF, Pop toàn quốc/địa phương + độ đồng thuận num_sources."),
-            ("2. Chu kỳ mua lại User×Item (5):", "Số lần mua, recency, chu kỳ TB ui_avg_interval & tỷ lệ trễ hạn ui_recency_over_interval (bắt nhịp tã/sữa)."),
-            ("3. Sở thích Brand & Category (6):", "Số lần & recency theo hãng và nhóm hàng L2/L3 → giúp đoán trúng món MỚI chưa từng mua."),
-            ("4. Hồ sơ & Nhân khẩu học (10):", "Mức chi tiêu TB + 5 cột 0% thiếu (tỉnh, vùng, giới tính, hạng, app) cứu Cold-start."),
-            ("5. Sản phẩm & Xu hướng 7d/30d (11):", "Giá, danh mục, độ tuổi bé, sale_status, tốc độ tăng trưởng 7 ngày gần nhất."),
-        ],
-        size=11.8, space_after=8,
-    )
+    boxes = [
+        ("ĐẦU VÀO", "27,332 sản phẩm\n\nLịch sử 13 tháng\n\nThông tin hồ sơ\nkhách hàng", WHITE, NAVY),
+        ("TẦNG 1 (STAGE 1)\nLọc 4 Nguồn Ứng viên", "• M²-gp²t (Top-80)\n• ALS (Top-30)\n• Item-CF (Top-30)\n• Pop Toàn quốc &\n  Pop Địa phương\n\n→ Rút còn ~107 món", PINK_LIGHT, ROSE),
+        ("TẦNG 2 (STAGE 2)\nXếp hạng LightGBM", "• 44 đặc trưng hành vi,\n  chu kỳ & nhân khẩu\n• Thuật toán\n  LightGBM LambdaRank\n\n→ Chấm điểm & sắp xếp", BLUE_LIGHT, NAVY),
+        ("ĐẦU RA", "Top-10 sản phẩm\ncá nhân hóa\ncho từng khách hàng\n\n(Cả khách cũ lẫn\nkhách mới)", WHITE, TEAL),
+    ]
+    for i, (ht, bd, bgc, acc) in enumerate(boxes):
+        left = Inches(0.55 + i * 3.12)
+        add_rounded_box(s6, left, Inches(2.05), Inches(2.82), Inches(4.45), bgc, border_color=acc)
+        add_rounded_box(s6, left + Inches(0.14), Inches(2.22), Inches(2.54), Inches(0.75), acc)
+        add_text(s6, left + Inches(0.18), Inches(2.28), Inches(2.46), Inches(0.65), ht, size=12, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+        add_text(s6, left + Inches(0.20), Inches(3.18), Inches(2.42), Inches(3.1), bd, size=12.2, color=NAVY)
+        if i < 3:
+            add_text(s6, left + Inches(2.82), Inches(4.00), Inches(0.32), Inches(0.5), "➜", size=22, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
 
-    # Right top: LambdaRank vs Binary
-    add_rounded_box(s6, Inches(7.2), Inches(1.75), Inches(5.48), Inches(2.35), BLUE_LIGHT, border_color=BLUE)
-    add_text(s6, Inches(7.4), Inches(1.9), Inches(5.1), Inches(0.36), "Chọn LightGBM LambdaRank (675 cây)", size=14, bold=True, color=NAVY)
-    add_bullets(
-        s6, Inches(7.4), Inches(2.32), Inches(5.1), Inches(1.7),
-        [
-            ("Tối ưu trực tiếp NDCG@10:", "So sánh cặp món trong cùng giỏ từng khách hàng."),
-            ("Nhanh gấp 3.4× Binary:", "15 phút vs 52 phút trên VAL, đạt Recall@10 & Cold-start cao nhất (0.3049 / 0.0534)."),
-        ],
-        size=11.8, space_after=6,
-    )
-
-    # Right bottom: Memory Engineering
-    add_rounded_box(s6, Inches(7.2), Inches(4.3), Inches(5.48), Inches(2.4), PINK_LIGHT, border_color=PINK)
-    add_text(s6, Inches(7.4), Inches(4.45), Inches(5.1), Inches(0.36), "Kỹ thuật Ép cân RAM (70M dòng → 9.2 GB)", size=14, bold=True, color=ROSE)
-    add_bullets(
-        s6, Inches(7.4), Inches(4.86), Inches(5.1), Inches(1.75),
-        [
-            ("Downcasting:", "float32 / int16 / int8 + khai báo 11 cột categorical native (không One-Hot)."),
-            ("Không dùng pd.merge() 70M dòng:", "Thay bằng tra mảng trực tiếp & tìm kiếm nhị phân khóa int64 + Negative Downsampling 10:1 khi train."),
-        ],
-        size=11.8, space_after=6,
-    )
-    set_notes(s6, """[4:00 – 5:00 | 60 giây]
-Ở Tầng 2, em mở rộng từ 19 lên 44 đặc trưng thuộc 5 nhóm. Nổi bật là nhóm chu kỳ mua lại giúp phát hiện khách sắp hết tã sữa, nhóm sở thích thương hiệu/danh mục để gợi ý món mới, và 5 cột nhân khẩu học sạch 100% cho khách Cold-start.
-Về thuật toán, em so sánh Binary và LambdaRank trên tập Validation và chọn LambdaRank vì tối ưu trực tiếp NDCG@10, mạnh nhất ở Recall@10 và Cold-start, đồng thời train nhanh gấp 3.4 lần.
-Nhờ ép kiểu dữ liệu, bỏ pd.merge bằng tra mảng/searchsorted và giảm mẫu âm 10:1, toàn bộ 70 triệu dòng × 44 đặc trưng chỉ tốn 9.2 GB RAM.""")
+    set_notes(s6, """[3:10 – 3:55 | 45 giây]
+Hệ thống được thiết kế theo kiến trúc hai tầng phổ biến trong các hệ gợi ý lớn:
+Tầng 1 đóng vai trò phễu lọc, kết hợp 4 nguồn ứng viên gồm M², ALS, Item-CF và Popularity toàn quốc lẫn địa phương để thu hẹp từ 27,332 sản phẩm xuống còn khoảng 107 ứng viên tiềm năng cho mỗi khách hàng.
+Tầng 2 sử dụng LightGBM LambdaRank với 44 đặc trưng để chấm điểm lại toàn bộ ứng viên và chọn ra Top-10 sản phẩm tốt nhất.""")
 
     # =========================================================================
-    # SLIDE 7: KẾT QUẢ 9 PHƯƠNG PHÁP TRÊN 100% TẬP TEST
+    # SLIDE 7: CƠ CHẾ TRỌNG TÂM CỦA BÀI BÁO M²-gp²t (GỌN, KHÔNG NÊU TỐI ƯU GPU)
     # =========================================================================
     s7 = prs.slides.add_slide(blank)
     add_chrome(
-        s7, 7, TOTAL, "06 • KẾT QUẢ THỰC NGHIỆM",
-        "Đánh giá Toàn diện 9 Phương pháp trên 100% Tập Test (644,970 KH)",
-        "Tập Ground Truth tháng 02/2025 hoàn toàn độc lập — Two-Stage v2 FULL dẫn đầu mọi chỉ số.",
+        s7, 7, TOTAL, "06 • TẦNG 1 — MÔ HÌNH M²",
+        "Cơ chế Trọng tâm của M²-gp²t & Đa nguồn",
+        "Kết hợp sức mạnh học giỏ hàng của bài báo M² (IEEE TKDE) với 3 nguồn bổ trợ.",
     )
-    s7.shapes.add_picture(str(charts["9methods"]), Inches(0.55), Inches(1.68), width=Inches(8.55))
+    add_rounded_box(s7, Inches(0.65), Inches(1.85), Inches(6.05), Inches(4.75), WHITE, border_color=BORDER)
+    add_text(s7, Inches(0.88), Inches(2.05), Inches(5.6), Inches(0.4), "Ý tưởng cốt lõi của bài báo M²-gp²t", size=15, bold=True, color=ROSE)
 
-    # Right KPI column
-    add_kpi_card(s7, Inches(9.35), Inches(1.75), Inches(3.35), Inches(1.42), "29.63%", "ALL Recall@10 (R@12: 30.99%)", "NDCG@10: 28.10% | MAP@10: 21.45%", ROSE)
-    add_kpi_card(s7, Inches(9.35), Inches(3.35), Inches(3.35), Inches(1.42), "36.17%", "WARM Recall@10 (Khách cũ)", "Trúng > 1/3 giỏ hàng (~1.2 món/Top-10)", NAVY)
-    add_kpi_card(s7, Inches(9.35), Inches(4.95), Inches(3.35), Inches(1.42), "4.96%", "COLD Recall@10 (Khách mới)", "+54.2% vs Pop30d | +66.7% vs v1", TEAL)
+    # Clean formula pill
+    add_rounded_box(s7, Inches(0.88), Inches(2.55), Inches(5.55), Inches(0.68), PINK_LIGHT, border_color=PINK)
+    add_text(s7, Inches(0.95), Inches(2.70), Inches(5.40), Inches(0.42), "r̂(u, i)  =  α_u · P_UGP(u, i)  +  (1 − α_u) · S_TPI(u, i)", size=13.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
 
-    set_notes(s7, """[5:00 – 6:00 | 60 giây]
-Đây là kết quả chấm điểm 1 lần duy nhất trên 100% tập Ground Truth T02/2025 gồm 644,970 khách hàng.
-Hệ thống Two-Stage v2 FULL đứng đầu tuyệt đối trong cả 9 phương pháp: Recall@10 đạt 29.63%, NDCG@10 đạt 28.10%.
-Riêng nhóm khách cũ (chiếm 79%), hệ thống đoán trúng 36.17% — tức hơn 1/3 giỏ hàng thực tế của khách, trung bình 1.2 món mua thật trong 10 món gợi ý giữa 27,332 sản phẩm.
-Nhóm khách mới Cold-start đạt 4.96%, tăng vọt 66.7% so với bản v1 và cao hơn 54% so với gợi ý bán chạy toàn quốc.""")
+    add_bullets(
+        s7, Inches(0.88), Inches(3.42), Inches(5.55), Inches(3.0),
+        [
+            ("Trụ cột chính (M² Top-80):", "Cân bằng giữa thói quen mua lặp lại và xu hướng chuyển đổi giỏ hàng theo thời gian."),
+            ("ALS & Item-CF (Top-30 mỗi nguồn):", "Tìm thêm các sản phẩm MỚI khách chưa từng mua dựa trên hành vi cộng đồng."),
+            ("Local Pop 30d (Cửa hàng/Tỉnh):", "Gợi ý các sản phẩm bán chạy tại đúng khu vực cho khách mới Cold-start."),
+        ],
+        size=12.5, space_after=11,
+    )
+
+    s7.shapes.add_picture(str(charts["stage1"]), Inches(6.92), Inches(1.90), width=Inches(5.78))
+    add_rounded_box(s7, Inches(6.92), Inches(5.82), Inches(5.78), Inches(0.78), BLUE_LIGHT, border_color=BLUE)
+    add_text(
+        s7, Inches(7.10), Inches(5.96), Inches(5.42), Inches(0.52),
+        "Phễu lọc 4 nguồn phủ được 48.3% giỏ hàng thật trên tập Test (Warm 57.7%, Cold 13.1%).",
+        size=11.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
+    )
+    set_notes(s7, """[3:55 – 4:40 | 45 giây]
+Trọng tâm của Tầng 1 là mô hình M²-gp²t từ bài báo của tác giả Peng và cộng sự. Điểm mạnh của M² là kết hợp hai thành phần bằng trọng số cá nhân α_u cho từng khách hàng.
+Bên cạnh M², em bổ sung thêm ALS và Item-CF để mở rộng khả năng gợi ý món mới, cùng Popularity theo cửa hàng/tỉnh để giải quyết nhóm khách mới Cold-start.
+Nhờ kết hợp 4 nguồn, phễu lọc Tầng 1 đã bao phủ được gần một nửa (48.3%) tổng số món khách thực sự mua ở tháng 2/2025.""")
 
     # =========================================================================
-    # SLIDE 8: ABLATION STUDY & FEATURE IMPORTANCE
+    # SLIDE 8: GIẢI THÍCH 3 YẾU TỐ M² KÈM VÍ DỤ DỄ HIỂU (MỚI!)
     # =========================================================================
     s8 = prs.slides.add_slide(blank)
     add_chrome(
-        s8, 8, TOTAL, "07 • ABLATION STUDY",
-        "Chứng minh Hiệu quả Cộng hưởng: M² + Hệ thống Hai tầng",
-        "Kết hợp M² & LightGBM vượt trội hoàn toàn so với việc chỉ dùng từng thành phần riêng lẻ.",
+        s8, 8, TOTAL, "06 • MINH HỌA M²",
+        "Giải thích 3 Yếu tố của M² qua Ví dụ Thực tế",
+        "Cách mô hình M² hiểu thói quen mua tã, sữa của từng bậc phụ huynh tại Con Cưng.",
     )
-    s8.shapes.add_picture(str(charts["ablation"]), Inches(0.55), Inches(1.62), width=Inches(12.2))
-
-    # Bottom left: Feature Importance chart
-    s8.shapes.add_picture(str(charts["fi"]), Inches(0.55), Inches(4.82), height=Inches(2.18))
-    # Wait — let's give FI and takeaway boxes crisp side-by-side layout!
-    # Actually let's adjust vertical heights cleanly: ablation top (height 3.1), bottom row (FI + 3 insight cards)
-    # Remove the picture we just placed to re-place with balanced dimensions
-    s8.shapes._spTree.remove(s8.shapes[-1]._element)
-    s8.shapes._spTree.remove(s8.shapes[-1]._element)
-
-    s8.shapes.add_picture(str(charts["ablation"]), Inches(0.55), Inches(1.65), width=Inches(7.45))
-    s8.shapes.add_picture(str(charts["fi"]), Inches(8.15), Inches(1.65), width=Inches(4.65))
-
-    # 3 crisp ablation takeaway boxes at bottom
-    takeaways = [
-        ("vs Chỉ M² (Bài báo gốc)", "+11.56% R@10  |  +15.21% NDCG@10", "Stage 2 bổ sung chu kỳ, ngữ cảnh & địa phương giúp xếp hạng chuẩn hơn hẳn.", PINK_LIGHT, ROSE),
-        ("vs Chỉ LightGBM (Không M²)", "+16.95% R@10  |  +15.66% NDCG@10", "Bỏ M² làm điểm rơi từ 29.63% → 25.33%; 5 cột M² đóng góp tới 59.36% Gain!", BLUE_LIGHT, NAVY),
-        ("vs Baseline v1 Two-Stage", "+4.72% ALL  |  +66.7% Cold-start", "4 nguồn ứng viên + 44 đặc trưng + LambdaRank nâng cấp đồng đều cả 3 nhóm.", WHITE, TEAL),
+    m2_examples = [
+        (
+            "1. Sở thích lặp lại (P_UGP)",
+            "Ghi nhớ món khách hay mua đi mua lại",
+            "Ví dụ:\nChị Lan trong 6 tháng qua đã mua 8 lần đúng hộp Sữa Meiji số 0 (800g) và Tã Merries size M.\n\n→ P_UGP chấm điểm rất cao cho đúng 2 sản phẩm quen thuộc này.",
+            PINK_LIGHT, ROSE,
+        ),
+        (
+            "2. Chuyển đổi giỏ hàng (S_TPI)",
+            "Dự đoán món kế tiếp từ giỏ hàng gần nhất",
+            "Ví dụ:\nTháng trước chị Lan mua Tã size S và Bình sữa sơ sinh. Dữ liệu từ hàng trăm nghìn mẹ khác cho thấy tháng sau hay mua tiếp Tã size M và Bột ăn dặm.\n\n→ S_TPI đẩy Tã size M & Bột ăn dặm lên cao.",
+            BLUE_LIGHT, NAVY,
+        ),
+        (
+            "3. Trọng số cá nhân (α_u)",
+            "Tự điều chỉnh tỷ lệ Cũ / Mới cho từng người",
+            "Ví dụ:\n• Chị Lan chỉ trung thành hãng cũ → mô hình tự học α ≈ 0.85 (ưu tiên P_UGP).\n• Chị Mai hay thử đồ mới → mô hình học α ≈ 0.45 (ưu tiên S_TPI hơn).",
+            WHITE, TEAL,
+        ),
     ]
-    for i, (t1, t2, t3, tbg, tacc) in enumerate(takeaways):
-        left = Inches(0.55 + i * 4.14)
-        add_rounded_box(s8, left, Inches(5.05), Inches(3.96), Inches(1.8), tbg, border_color=tacc)
-        add_text(s8, left + Inches(0.15), Inches(5.15), Inches(3.66), Inches(0.32), t1, size=11.5, bold=True, color=NAVY)
-        add_text(s8, left + Inches(0.15), Inches(5.48), Inches(3.66), Inches(0.35), t2, size=12, bold=True, color=tacc)
-        add_text(s8, left + Inches(0.15), Inches(5.86), Inches(3.66), Inches(0.88), t3, size=10.5, color=SLATE)
+    for i, (et, esub, ebody, bgc, acc) in enumerate(m2_examples):
+        left = Inches(0.65 + i * 4.1)
+        add_rounded_box(s8, left, Inches(1.85), Inches(3.88), Inches(4.78), bgc, border_color=acc)
+        add_rounded_box(s8, left + Inches(0.18), Inches(2.05), Inches(3.52), Inches(0.54), acc)
+        add_text(s8, left + Inches(0.22), Inches(2.14), Inches(3.44), Inches(0.38), et, size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+        add_text(s8, left + Inches(0.20), Inches(2.74), Inches(3.48), Inches(0.55), esub, size=12, bold=True, color=NAVY)
+        add_text(s8, left + Inches(0.20), Inches(3.38), Inches(3.48), Inches(3.05), ebody, size=12.2, color=SLATE)
 
-    set_notes(s8, """[6:00 – 7:10 | 70 giây]
-Để trả lời câu hỏi quan trọng nhất: "Sự kết hợp giữa M² và LightGBM thực sự hiệu quả hơn như thế nào?", em thực hiện Ablation Study trên cùng 644,970 khách hàng.
-Thứ nhất, so với chỉ dùng bài báo gốc M², hệ thống 2 tầng tăng 11.56% Recall@10 và 15.21% NDCG@10.
-Thứ hai, nếu bỏ hoàn toàn M² đi và chỉ dùng LightGBM với ALS/Item-CF/Pop, Recall@10 tụt mạnh từ 29.63% xuống 25.33% — tức hệ thống đầy đủ vượt tới 16.95%.
-Nhìn biểu đồ Feature Importance bên phải, 5 đặc trưng của M² (màu đỏ) đóng góp trực tiếp tới 59.36% tổng Gain — khẳng định M² là xương sống, còn LightGBM dùng các đặc trưng hành vi và nhân khẩu học để tối ưu thứ hạng.""")
+    set_notes(s8, """[4:40 – 5:35 | 55 giây]
+Để dễ hình dung cơ chế của M², em xin minh họa bằng ví dụ thực tế của một khách hàng tại Con Cưng:
+Yếu tố thứ nhất là P_UGP (sở thích lặp lại): nếu chị Lan đã mua 8 lần hộp sữa Meiji và tã Merries thì P_UGP sẽ chấm điểm rất cao cho đúng 2 món quen này.
+Yếu tố thứ hai là S_TPI (chuyển đổi giỏ hàng): dựa vào giỏ hàng gần đây (ví dụ mua tã size S), mô hình học từ cộng đồng để gợi ý món kế tiếp phù hợp như lên tã size M hay bột ăn dặm.
+Và yếu tố thứ ba là trọng số cá nhân α_u: mô hình tự học riêng cho từng người — mẹ nào trung thành món cũ thì α cao, mẹ nào thích thử món mới thì α thấp hơn.""")
 
     # =========================================================================
-    # SLIDE 9: DEMO TRỰC TIẾP & KIẾN TRÚC BATCH SERVING
+    # SLIDE 9: ĐẶC TRƯNG STAGE 2 — TỶ LỆ ĐÓNG GÓP & TOP-5 ĐẶC TRƯNG (BỎ TỐI ƯU CODE)
     # =========================================================================
     s9 = prs.slides.add_slide(blank)
     add_chrome(
-        s9, 9, TOTAL, "08 • DEMO TRỰC TIẾP",
-        "Ứng dụng Demo Tra cứu Siêu tốc (< 10ms) — Kiến trúc Batch Serving",
-        "Tách biệt pha Offline Scoring (Colab/Server) và Online Lookup (SQLite 14.5 MB trên Laptop).",
+        s9, 9, TOTAL, "07 • TẦNG 2 — ĐẶC TRƯNG",
+        "Tỷ lệ Đóng góp & Top-5 Đặc trưng Quan trọng",
+        "LightGBM LambdaRank kết hợp 44 đặc trưng; 5 đặc trưng dẫn đầu chiếm ~69% sức mạnh mô hình.",
     )
-    add_rounded_box(s9, Inches(0.65), Inches(1.8), Inches(6.05), Inches(4.85), WHITE, border_color=BORDER)
-    add_text(s9, Inches(0.85), Inches(1.98), Inches(5.65), Inches(0.4), "Cách triển khai thực tế trên máy cấu hình yếu", size=15, bold=True, color=ROSE)
-    add_bullets(
-        s9, Inches(0.85), Inches(2.48), Inches(5.65), Inches(3.95),
-        [
-            ("Offline Pre-computation:", "Chạy mô hình AI định kỳ hàng đêm/tuần, lưu sẵn Top-10 kèm nhãn giải thích vào SQLite (Demo) / Redis (Production)."),
-            ("Online Search < 10ms:", "Giao diện Streamlit chỉ truy vấn chỉ mục (Index Lookup), 0% tải GPU/PyTorch/LightGBM trên máy trạm."),
-            ("Gói Demo gọn 14.5 MB:", "Chứa 5,050 khách hàng thật (3,705 WARM + 1,345 COLD) với nút chọn ngẫu nhiên minh bạch."),
-            ("Đối chiếu trực quan:", "2 bảng song song (Top-10 Gợi ý vs Ground Truth T02/2025) — tô XANH dòng khớp, ĐỎ dòng không khớp."),
-        ],
-        size=12.2, space_after=10,
-    )
+    # Left: Feature Importance chart
+    s9.shapes.add_picture(str(charts["fi"]), Inches(0.55), Inches(1.80), width=Inches(6.25))
 
-    add_rounded_box(s9, Inches(6.95), Inches(1.8), Inches(5.72), Inches(4.85), BLUE_LIGHT, border_color=BLUE)
-    add_text(s9, Inches(7.15), Inches(1.98), Inches(5.32), Inches(0.4), "Kịch bản Demo trực tiếp (1.5 phút)", size=15, bold=True, color=NAVY)
-    steps_demo = [
-        ("1. Khách cũ (WARM)", "Chọn KH #4179342 (khớp 10/11 món) hoặc #368770 — cho thấy chu kỳ mua lặp lại & điểm đồng thuận đa nguồn."),
-        ("2. Đoán trúng món MỚI", "Mở KH #847735 — trúng 4/10 món chưa từng mua trước đó (2 món bị bản không M² đẩy rớt khỏi Top-10)."),
-        ("3. Khách mới (COLD)", "Lọc nhóm COLD — chứng minh Local Pop theo tỉnh + nhân khẩu học vẫn đoán trúng món mua thật."),
-        ("4. Bấm '🎲 Ngẫu nhiên'", "Chứng minh hệ thống chạy mượt < 10ms trên dữ liệu thật bất kỳ, không dàn dựng."),
+    # Right: Detailed explanation of ONLY Top-5 features
+    add_rounded_box(s9, Inches(6.95), Inches(1.80), Inches(5.75), Inches(4.85), WHITE, border_color=BORDER)
+    add_text(s9, Inches(7.18), Inches(1.98), Inches(5.3), Inches(0.38), "Giải thích 5 đặc trưng đóng góp cao nhất", size=14.5, bold=True, color=ROSE)
+
+    top5 = [
+        ("1. m2_r_hat (33.5%)", "Điểm dự đoán tổng hợp của M² — tín hiệu mạnh nhất quyết định thứ hạng."),
+        ("2. m2_p_ugp (14.5%)", "Mức độ mua lặp lại sản phẩm quen thuộc của riêng từng khách hàng."),
+        ("3. ui_days_since_last (10.3%)", "Số ngày từ lần mua gần nhất — giúp bắt đúng thời điểm sắp hết tã, sữa."),
+        ("4. m2_rank (6.2%)", "Thứ hạng sản phẩm do M² xếp hạng trong danh sách ứng viên của khách."),
+        ("5. m2_s_tpi (4.6%)", "Điểm chuyển đổi giỏ hàng — phát hiện xu hướng mua món mới gần đây."),
     ]
-    for i, (st_t, st_b) in enumerate(steps_demo):
-        y0 = Inches(2.55 + i * 0.98)
-        add_rounded_box(s9, Inches(7.15), y0, Inches(5.32), Inches(0.86), WHITE, border_color=BORDER)
-        add_text(s9, Inches(7.3), y0 + Inches(0.06), Inches(5.05), Inches(0.28), st_t, size=11.5, bold=True, color=ROSE)
-        add_text(s9, Inches(7.3), y0 + Inches(0.34), Inches(5.05), Inches(0.46), st_b, size=10.5, color=NAVY)
+    for i, (ft, fd) in enumerate(top5):
+        y0 = Inches(2.48 + i * 0.80)
+        bg_row = PINK_LIGHT if i % 2 == 0 else BLUE_LIGHT
+        add_rounded_box(s9, Inches(7.15), y0, Inches(5.35), Inches(0.70), bg_row)
+        add_text(s9, Inches(7.28), y0 + Inches(0.05), Inches(5.10), Inches(0.26), ft, size=11.5, bold=True, color=NAVY)
+        add_text(s9, Inches(7.28), y0 + Inches(0.31), Inches(5.10), Inches(0.36), fd, size=10.5, color=SLATE)
 
-    set_notes(s9, """[7:10 – 8:40 | 90 giây — CHUYỂN SANG MỞ STREAMLIT DEMO]
-Để hệ thống sẵn sàng chạy mượt trên máy cấu hình thấp, em áp dụng kiến trúc Offline Batch Serving: mô hình AI chạy định kỳ rồi lưu sẵn Top-10 vào SQLite có đánh chỉ mục (chỉ 14.5 MB cho 5,050 khách), giúp giao diện tìm kiếm trong chưa tới 10 mili-giây.
-(Bây giờ em xin phép mở trực tiếp giao diện Streamlit để demo nhanh 3 tình huống: 1 khách cũ, 1 khách đoán trúng món mới, 1 khách Cold-start và bấm chọn ngẫu nhiên.)""")
+    set_notes(s9, """[5:35 – 6:30 | 55 giây]
+Ở Tầng 2, em huấn luyện LightGBM LambdaRank với 44 đặc trưng. Biểu đồ bên trái thể hiện tỷ lệ đóng góp Gain của Top-10 đặc trưng cao nhất.
+Em xin giải thích kỹ 5 đặc trưng quan trọng nhất chiếm gần 70% sức mạnh mô hình:
+Đứng đầu là m2_r_hat (33.5%) — điểm dự đoán tổng hợp từ M².
+Thứ hai là m2_p_ugp (14.5%) — thói quen mua lặp lại của khách.
+Thứ ba là ui_days_since_last (10.3%) — số ngày từ lần mua cuối, cực kỳ hiệu quả với tã sữa có chu kỳ mua đều.
+Thứ tư và năm là m2_rank (6.2%) và m2_s_tpi (4.6%) — thứ hạng và điểm chuyển đổi giỏ hàng từ M².
+Ngoài ra các đặc trưng như brand, danh mục, xu hướng 7 ngày và tỉnh thành giúp cải thiện mạnh cho món mới và khách Cold-start.""")
 
     # =========================================================================
-    # SLIDE 10: ĐỊNH HƯỚNG MLOPS & VÒNG ĐỜI TỰ CẢI TIẾN
+    # SLIDE 10: KẾT QUẢ 9 PHƯƠNG PHÁP TRÊN 100% TẬP TEST
     # =========================================================================
     s10 = prs.slides.add_slide(blank)
     add_chrome(
-        s10, 10, TOTAL, "09 • MLOPS & TƯƠNG LAI",
-        "Định hướng MLOps: Vòng đời Tự Cải Tiến Khép Kín & Mở rộng",
-        "Giúp hệ thống liên tục thích nghi với mùa vụ, sản phẩm mới và độ tuổi phát triển của bé.",
+        s10, 10, TOTAL, "08 • KẾT QUẢ THỰC NGHIỆM",
+        "So sánh 9 Phương pháp trên 100% Tập Test",
+        "Đánh giá công bằng trên 644,970 khách hàng thật của tháng 02/2025 (final_groundtruth).",
     )
-    mlops_steps = [
-        ("1. Thu thập dữ liệu", "Tự động nối hóa đơn mới & log click/mua thật vào kho Parquet sạch.", PINK_LIGHT, ROSE),
-        ("2. Giám sát Drift", "Chạy 6 Sanity Checks; cảnh báo khi Cold-start tăng hoặc Recall tụt > 3%.", BLUE_LIGHT, NAVY),
-        ("3. Auto Retrain", "Trượt cửa sổ hàng tháng (Airflow), train lại Stage 1 v2 + LambdaRank.", PINK_LIGHT, ROSE),
-        ("4. Model Registry", "Lưu vết code, tham số, metrics & model (MLflow) theo phiên bản.", BLUE_LIGHT, NAVY),
-        ("5. Champion/Challenger", "Chỉ tự động lên Production khi Challenger vượt Champion trên VAL.", PINK_LIGHT, ROSE),
-        ("6. Batch + A/B Test", "Đẩy Top-20 lên Redis (<10ms), đo A/B thực tế rồi quay lại Bước 1.", BLUE_LIGHT, TEAL),
-    ]
-    for i, (mt, mb, mbg, macc) in enumerate(mlops_steps):
-        row = i // 3
-        col = i % 3
-        left = Inches(0.65 + col * 4.1)
-        top = Inches(1.8 + row * 1.95)
-        add_rounded_box(s10, left, top, Inches(3.85), Inches(1.68), mbg, border_color=macc)
-        add_text(s10, left + Inches(0.18), top + Inches(0.16), Inches(3.5), Inches(0.36), mt, size=13.5, bold=True, color=macc)
-        add_text(s10, left + Inches(0.18), top + Inches(0.58), Inches(3.5), Inches(0.95), mb, size=11.5, color=NAVY)
+    s10.shapes.add_picture(str(charts["9methods"]), Inches(0.55), Inches(1.75), width=Inches(8.50))
 
-    add_rounded_box(s10, Inches(0.65), Inches(5.78), Inches(12.05), Inches(1.05), WHITE, border_color=BORDER)
-    add_text(
-        s10, Inches(0.85), Inches(5.9), Inches(11.65), Inches(0.85),
-        "Hướng phát triển tiếp theo:  (1) Học vòng đời chuyển đổi độ tuổi bé (sữa số 1 → số 2, tã S → M → L) bằng SASRec/Transformer;  "
-        "(2) Dùng PhoBERT embedding tên sản phẩm giải quyết Item Cold-start;  (3) Ensemble kết hợp Binary + LambdaRank.",
-        size=11.8, color=NAVY,
-    )
-    set_notes(s10, """[8:40 – 9:20 | 40 giây]
-Để hệ thống vận hành bền vững ngoài thực tế, em đề xuất vòng đời MLOps tự cải tiến 6 bước khép kín: tự động nạp hóa đơn mới, giám sát Data Drift và tụt chất lượng, kích hoạt train lại theo cửa sổ trượt hàng tháng, quản lý phiên bản bằng MLflow, kiểm duyệt tự động qua cổng Champion-vs-Challenger trước khi đẩy kết quả lên Redis và chạy A/B Testing.
-Trong tương lai, mô hình có thể mở rộng thêm SASRec để học chu kỳ lớn lên của bé và PhoBERT cho sản phẩm mới nhập kho.""")
+    add_kpi_card(s10, Inches(9.30), Inches(1.85), Inches(3.38), Inches(1.42), "29.63%", "ALL Recall@10 (R@12: 31.0%)", "NDCG@10: 28.10% | MAP@10: 21.45%", ROSE)
+    add_kpi_card(s10, Inches(9.30), Inches(3.48), Inches(3.38), Inches(1.42), "36.17%", "Khách cũ (WARM R@10)", "Đoán trúng > 1/3 giỏ hàng (~1.2 món)", NAVY)
+    add_kpi_card(s10, Inches(9.30), Inches(5.11), Inches(3.38), Inches(1.42), "4.96%", "Khách mới (COLD R@10)", "Vượt xa gợi ý phổ biến Pop30d (3.22%)", TEAL)
+
+    set_notes(s10, """[6:30 – 7:25 | 55 giây]
+Đây là kết quả thực nghiệm đầy đủ của 9 phương pháp trên 100% tập Test gồm 644,970 khách hàng thật của tháng 2/2025.
+Mô hình đề xuất Two-Stage v2 FULL đạt kết quả cao nhất ở mọi thước đo: Recall@10 đạt 29.63% và NDCG@10 đạt 28.10%.
+Tính riêng nhóm khách cũ, hệ thống đoán trúng 36.17% — tức hơn 1/3 giỏ hàng thực tế của khách hàng, trung bình đúng 1.2 món trong 10 gợi ý giữa 27,332 sản phẩm.
+Với nhóm khách mới chưa có lịch sử mua, Recall@10 đạt 4.96%, cao hơn rõ rệt so với chỉ gợi ý món bán chạy 3.22%.""")
 
     # =========================================================================
-    # SLIDE 11: KẾT LUẬN & Q&A
+    # SLIDE 11: ABLATION STUDY (ĐÃ BỎ 3 Ô +XX% / -XX% THEO GÓP Ý)
     # =========================================================================
     s11 = prs.slides.add_slide(blank)
-    set_slide_bg(s11)
-    add_oval(s11, Inches(-1.0), Inches(-1.0), Inches(3.5), Inches(3.2), BLUE)
-    add_oval(s11, Inches(10.8), Inches(-0.8), Inches(3.4), Inches(3.0), PINK)
-    add_oval(s11, Inches(-0.8), Inches(5.0), Inches(3.4), Inches(3.0), PINK)
-    add_oval(s11, Inches(10.5), Inches(4.8), Inches(3.6), Inches(3.2), BLUE)
+    add_chrome(
+        s11, 11, TOTAL, "09 • ĐÁNH GIÁ KẾT HỢP",
+        "Hiệu quả Kết hợp M² và Hệ thống Hai tầng",
+        "Đối chiếu trực tiếp giữa Chỉ M², Chỉ LightGBM (không M²), Two-Stage v1 và Two-Stage v2.",
+    )
+    s11.shapes.add_picture(str(charts["ablation"]), Inches(0.65), Inches(1.78), width=Inches(12.0))
 
-    add_text(s11, Inches(1.2), Inches(1.05), Inches(10.9), Inches(0.65), "KẾT LUẬN & ĐÓNG GÓP CHÍNH", size=27, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
+    add_rounded_box(s11, Inches(0.65), Inches(6.15), Inches(12.0), Inches(0.68), PINK_LIGHT, border_color=PINK)
+    add_text(
+        s11, Inches(0.85), Inches(6.28), Inches(11.6), Inches(0.42),
+        "Kết luận: Thiếu M² (chỉ dùng LightGBM) hay thiếu Tầng 2 (chỉ dùng M²) đều giảm mạnh độ chính xác — sự kết hợp dẫn đầu ở cả 3 phân khúc ALL, WARM và COLD.",
+        size=11.8, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
+    )
+    set_notes(s11, """[7:25 – 8:15 | 50 giây]
+Để kiểm chứng vai trò của từng thành phần, biểu đồ này so sánh 4 cấu hình trên cả 3 phân khúc khách hàng:
+Có thể thấy rõ nếu chỉ dùng LightGBM mà bỏ M² thì kết quả ở khách cũ giảm mạnh từ 0.362 xuống 0.307; ngược lại nếu chỉ dùng bài báo gốc M² một tầng thì chỉ đạt 0.328 ở khách cũ và rất yếu ở khách mới (0.032).
+Khi kết hợp cả M² và Tầng 2 LightGBM ở phiên bản v2 FULL (cột màu đỏ), hệ thống đạt điểm cao nhất đồng đều trên cả nhóm tất cả, khách cũ và khách mới.""")
+
+    # =========================================================================
+    # SLIDE 12: VÒNG ĐỜI TỰ CẢI TIẾN MLOPS (GẮN ĐÚNG src/mlops_lifecycle.py)
+    # =========================================================================
+    s12 = prs.slides.add_slide(blank)
+    add_chrome(
+        s12, 12, TOTAL, "10 • MLOPS",
+        "Vòng đời Tự Cải Tiến Mô hình (MLOps)",
+        "Cài đặt gọn nhẹ trong src/mlops_lifecycle.py giúp hệ thống tự giám sát và cập nhật an toàn.",
+    )
+    mlops_cards = [
+        ("1. Giám sát Drift\ncheck_drift()", "Theo dõi tỷ lệ Cold-start và Recall@10 hàng tháng.\n\nTự động cảnh báo kích hoạt train lại nếu chất lượng giảm > 3%.", PINK_LIGHT, ROSE),
+        ("2. Huấn luyện mới\nChallenger Model", "Nạp thêm dữ liệu tháng mới nhất, huấn luyện lại mô hình ứng viên (Challenger) trên tập dữ liệu cập nhật.", BLUE_LIGHT, NAVY),
+        ("3. Cổng kiểm duyệt\nevaluate_gate()", "So sánh trực tiếp Challenger với mô hình đang chạy (Champion) trên chỉ số NDCG@10 và Recall@10.", PINK_LIGHT, ROSE),
+        ("4. Cập nhật & Rollback\nregistry.json", "Chỉ tự động nâng cấp lên Champion khi tốt hơn; lưu lịch sử phiên bản cũ để khôi phục ngay bằng rollback_champion().", BLUE_LIGHT, TEAL),
+    ]
+    for i, (mt, mb, bgc, acc) in enumerate(mlops_cards):
+        left = Inches(0.55 + i * 3.12)
+        add_rounded_box(s12, left, Inches(2.00), Inches(2.82), Inches(4.45), bgc, border_color=acc)
+        add_rounded_box(s12, left + Inches(0.14), Inches(2.18), Inches(2.54), Inches(0.76), acc)
+        add_text(s12, left + Inches(0.18), Inches(2.24), Inches(2.46), Inches(0.64), mt, size=11.8, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+        add_text(s12, left + Inches(0.20), Inches(3.15), Inches(2.42), Inches(3.05), mb, size=12, color=NAVY)
+        if i < 3:
+            add_text(s12, left + Inches(2.82), Inches(3.95), Inches(0.32), Inches(0.5), "➜", size=20, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
+
+    set_notes(s12, """[8:15 – 9:10 | 55 giây]
+Do hành vi mua sắm Mẹ & Bé thay đổi theo mùa vụ và độ tuổi bé, em bổ sung thêm vòng đời tự cải tiến MLOps đơn giản trong module src/mlops_lifecycle.py gồm 4 bước khép kín:
+Thứ nhất là hàm check_drift theo dõi độ lệch khách mới và cảnh báo nếu Recall@10 giảm quá 3%.
+Thứ hai là huấn luyện mô hình ứng viên Challenger trên dữ liệu tháng mới.
+Thứ ba là cổng duyệt tự động Champion-vs-Challenger: chỉ cho phép lên Production khi mô hình mới thực sự tốt hơn bản đang chạy.
+Thứ tư là lưu lịch sử vào registry.json, hỗ trợ khôi phục lại bản cũ ngay lập tức nếu cần.""")
+
+    # =========================================================================
+    # SLIDE 13: KẾT LUẬN & Q&A
+    # =========================================================================
+    s13 = prs.slides.add_slide(blank)
+    set_slide_bg(s13)
+    add_oval(s13, Inches(-1.0), Inches(-1.0), Inches(3.5), Inches(3.2), BLUE)
+    add_oval(s13, Inches(10.8), Inches(-0.8), Inches(3.4), Inches(3.0), PINK)
+    add_oval(s13, Inches(-0.8), Inches(5.0), Inches(3.4), Inches(3.0), PINK)
+    add_oval(s13, Inches(10.5), Inches(4.8), Inches(3.6), Inches(3.2), BLUE)
+
+    add_text(s13, Inches(1.2), Inches(1.05), Inches(10.9), Inches(0.6), "KẾT LUẬN & HƯỚNG PHÁT TRIỂN", size=26, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
 
     concls = [
-        ("1. Hệ thống 2 tầng hoàn chỉnh trên Big Data", "Xử lý sạch 38.49M giao dịch Con Cưng, tối ưu Sparse GPU (nhanh 7.5×) và RAM (70M dòng chỉ 9.2 GB)."),
-        ("2. Kết quả vượt trội & Ablation Study chặt chẽ", "Đạt 29.63% R@10 (Warm 36.17%, Cold 4.96%) trên 644,970 KH Test — vượt Chỉ M² (+11.6%), Chỉ LightGBM (+17.0%) và Cold-start v1 (+66.7%)."),
-        ("3. Sẵn sàng triển khai thực tế", "Đóng gói Demo Offline Batch Serving (< 10ms, 14.5 MB) cùng kiến trúc MLOps vòng đời tự cải tiến."),
+        ("1. Kiến trúc Hai tầng hiệu quả trên dữ liệu lớn", "Kết hợp M²-gp²t, đa nguồn ứng viên và LightGBM LambdaRank xử lý trọn vẹn 38.49M giao dịch Con Cưng."),
+        ("2. Kết quả kiểm chứng thuyết phục", "Đạt 29.63% Recall@10 (Khách cũ 36.17%, Khách mới 4.96%) trên 644,970 KH Test — vượt trội so với dùng đơn lẻ M² hoặc LightGBM."),
+        ("3. Vòng đời tự cải tiến & Hướng mở rộng", "Đã tích hợp giám sát Drift, duyệt Champion/Challenger; tương lai mở rộng học chuỗi độ tuổi bé (SASRec) và sản phẩm mới (PhoBERT)."),
     ]
     for i, (ct, cb) in enumerate(concls):
         y0 = Inches(1.95 + i * 1.15)
-        add_rounded_box(s11, Inches(1.75), y0, Inches(9.83), Inches(0.96), WHITE, border_color=PINK if i % 2 == 0 else BLUE)
-        add_text(s11, Inches(2.0), y0 + Inches(0.1), Inches(9.3), Inches(0.32), ct, size=13.5, bold=True, color=ROSE if i % 2 == 0 else NAVY)
-        add_text(s11, Inches(2.0), y0 + Inches(0.45), Inches(9.3), Inches(0.45), cb, size=11.8, color=SLATE)
+        add_rounded_box(s13, Inches(1.75), y0, Inches(9.83), Inches(0.96), WHITE, border_color=PINK if i % 2 == 0 else BLUE)
+        add_text(s13, Inches(2.0), y0 + Inches(0.10), Inches(9.3), Inches(0.32), ct, size=13.5, bold=True, color=ROSE if i % 2 == 0 else NAVY)
+        add_text(s13, Inches(2.0), y0 + Inches(0.45), Inches(9.3), Inches(0.45), cb, size=11.8, color=SLATE)
 
-    add_text(s11, Inches(2.0), Inches(5.65), Inches(9.33), Inches(0.6), "Cảm ơn Quý Thầy Cô đã lắng nghe!", size=24, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
-    add_text(s11, Inches(2.0), Inches(6.25), Inches(9.33), Inches(0.4), "Kính mời Hội đồng đặt câu hỏi & góp ý (Q&A)", size=14, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
-    set_notes(s11, """[9:20 – 10:00 | 40 giây]
-Tóm lại, đồ án đã hoàn thiện 3 mục tiêu cốt lõi: xây dựng pipeline hai tầng tối ưu bộ nhớ và tốc độ trên 38.5 triệu giao dịch; chứng minh bằng Ablation Study rằng sự kết hợp M² + LightGBM vượt trội ở mọi phân khúc đặc biệt là Cold-start; và đóng gói giao diện Demo tra cứu dưới 10ms sẵn sàng vận hành.
-Em xin chân thành cảm ơn quý thầy cô đã lắng nghe và rất mong nhận được câu hỏi góp ý từ hội đồng!""")
+    add_text(s13, Inches(2.0), Inches(5.65), Inches(9.33), Inches(0.58), "Cảm ơn Quý Thầy Cô đã lắng nghe!", size=24, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
+    add_text(s13, Inches(2.0), Inches(6.25), Inches(9.33), Inches(0.40), "Kính mời Hội đồng đặt câu hỏi & góp ý (Q&A)", size=14, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
+    set_notes(s13, """[9:10 – 10:00 | 50 giây]
+Tóm lại, đồ án đã xây dựng thành công hệ thống gợi ý giỏ hàng tiếp theo hai tầng cho Con Cưng, chứng minh rõ hiệu quả kết hợp giữa M² và LightGBM trên 644,970 khách hàng thật, đồng thời bổ sung vòng đời MLOps tự cải tiến.
+Trong tương lai, hệ thống có thể mở rộng thêm mô hình chuỗi thời gian để theo sát giai đoạn lớn lên của bé.
+Em xin chân thành cảm ơn quý thầy cô đã lắng nghe và rất mong nhận được câu hỏi từ hội đồng!""")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT_PPTX))
