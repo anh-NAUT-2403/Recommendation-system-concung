@@ -16,6 +16,7 @@ Output: `docs/Bao_Cao_DS300_He_Thong_Goi_Y_San_Pham_Em_Be.docx`
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -194,6 +195,41 @@ def add_page_number_field(run) -> None:
     run._r.append(fldChar3)
 
 
+_MATH_SUB_RE = re.compile(
+    r"(\b(?:Top|P|S|T|G|f|i|b|c)|α|r̂)_(\{[^}]+\}|UGP|TPI|[uK1])(?![A-Za-z0-9_])"
+)
+
+
+def _append_math_runs(p, text: str, size: float, color: RGBColor = INK) -> None:
+    """Append text to paragraph `p`, converting inline math subscripts to native Word subscripts."""
+    pos = 0
+    for m in _MATH_SUB_RE.finditer(text):
+        if m.start() > pos:
+            r = p.add_run(text[pos:m.start()])
+            r.font.name = FONT
+            r.font.size = Pt(size)
+            r.font.color.rgb = color
+        base = m.group(1)
+        sub = m.group(2).strip("{}")
+        r_base = p.add_run(base)
+        r_base.font.name = FONT
+        r_base.font.size = Pt(size)
+        r_base.font.italic = base not in ("Top",)
+        r_base.font.color.rgb = color
+        r_sub = p.add_run(sub)
+        r_sub.font.name = FONT
+        r_sub.font.size = Pt(size)
+        r_sub.font.subscript = True
+        r_sub.font.italic = sub not in ("UGP", "TPI", "1")
+        r_sub.font.color.rgb = color
+        pos = m.end()
+    if pos < len(text):
+        r = p.add_run(text[pos:])
+        r.font.name = FONT
+        r.font.size = Pt(size)
+        r.font.color.rgb = color
+
+
 def add_p(doc: Document, text: str, bold_prefix: str = "", indent: float = 0.6, space_after: float = 4.5, size: float = 11.5) -> None:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
@@ -207,10 +243,7 @@ def add_p(doc: Document, text: str, bold_prefix: str = "", indent: float = 0.6, 
         r0.font.size = Pt(size)
         r0.font.bold = True
         r0.font.color.rgb = INK
-    r = p.add_run(text)
-    r.font.name = FONT
-    r.font.size = Pt(size)
-    r.font.color.rgb = INK
+    _append_math_runs(p, text, size=size, color=INK)
 
 
 def add_bullet(doc: Document, lead: str, text: str, size: float = 11.2) -> None:
@@ -224,10 +257,7 @@ def add_bullet(doc: Document, lead: str, text: str, size: float = 11.2) -> None:
         r0.font.size = Pt(size)
         r0.font.bold = True
         r0.font.color.rgb = INK
-    r = p.add_run(text)
-    r.font.name = FONT
-    r.font.size = Pt(size)
-    r.font.color.rgb = INK
+    _append_math_runs(p, text, size=size, color=INK)
 
 
 def add_sec1(doc: Document, title: str) -> None:
