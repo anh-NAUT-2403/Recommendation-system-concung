@@ -473,10 +473,10 @@ def build_paper_report() -> Path:
     rs.font.italic = True
     rs.font.color.rgb = MUTED
 
-    # Advisor & Student block — cleanly formatted on single lines (NEVER wraps!)
+    # Advisor & Student block — clean single lines only (no superscripts / affiliations)
     p_adv = doc.add_paragraph()
     p_adv.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_adv.paragraph_format.space_after = Pt(2)
+    p_adv.paragraph_format.space_after = Pt(4)
     r_adv1 = p_adv.add_run("Giảng viên hướng dẫn: ")
     r_adv1.font.name = FONT
     r_adv1.font.size = Pt(12.5)
@@ -486,14 +486,10 @@ def build_paper_report() -> Path:
     r_adv2.font.size = Pt(12.5)
     r_adv2.font.bold = True
     r_adv2.font.color.rgb = NAVY
-    r_sup1 = p_adv.add_run("1,2")
-    r_sup1.font.name = FONT
-    r_sup1.font.size = Pt(8.5)
-    r_sup1.font.superscript = True
 
     p_stu = doc.add_paragraph()
     p_stu.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_stu.paragraph_format.space_after = Pt(8)
+    p_stu.paragraph_format.space_after = Pt(16)
     r_stu1 = p_stu.add_run("Sinh viên thực hiện: ")
     r_stu1.font.name = FONT
     r_stu1.font.size = Pt(11.5)
@@ -501,46 +497,9 @@ def build_paper_report() -> Path:
     r_stu2.font.name = FONT
     r_stu2.font.size = Pt(11.5)
     r_stu2.font.bold = True
-    r_sup2 = p_stu.add_run("1,2*")
-    r_sup2.font.name = FONT
-    r_sup2.font.size = Pt(8.5)
-    r_sup2.font.superscript = True
     r_mssv = p_stu.add_run(" (MSSV: 23521727)")
     r_mssv.font.name = FONT
     r_mssv.font.size = Pt(11.5)
-
-    # Affiliations & Emails (exact Springer style of Team10_Final_Report.pdf)
-    p_aff = doc.add_paragraph()
-    p_aff.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_aff.paragraph_format.line_spacing = 1.2
-    p_aff.paragraph_format.space_after = Pt(6)
-    for num, line in [
-        ("1", "Khoa Khoa Học & Kỹ Thuật Thông Tin, Trường Đại Học Công Nghệ Thông Tin, TP.HCM, Việt Nam.\n"),
-        ("2", "Đại Học Quốc Gia TP.HCM, Việt Nam."),
-    ]:
-        rsup = p_aff.add_run(num)
-        rsup.font.name = FONT
-        rsup.font.size = Pt(8)
-        rsup.font.superscript = True
-        rline = p_aff.add_run(line)
-        rline.font.name = FONT
-        rline.font.size = Pt(10.5)
-        rline.font.color.rgb = INK
-
-    p_em = doc.add_paragraph()
-    p_em.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_em.paragraph_format.space_after = Pt(16)
-    for txt, col in [
-        ("*Corresponding author. E-mail: ", INK),
-        ("23521727@gm.uit.edu.vn", LINK_BLUE),
-        (";\nContributing author: ", INK),
-        ("tinhv@uit.edu.vn", LINK_BLUE),
-        (";", INK),
-    ]:
-        re = p_em.add_run(txt)
-        re.font.name = FONT
-        re.font.size = Pt(10)
-        re.font.color.rgb = col
 
     # Abstract block (centered bold heading + indented justified body matching PDF sample)
     p_abs_h = doc.add_paragraph()
