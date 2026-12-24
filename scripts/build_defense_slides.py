@@ -224,6 +224,25 @@ def generate_charts() -> dict[str, Path]:
         plt.close(fig)
     paths["formula_m2"] = p5
 
+    # --- 3 Component Formula PNGs for M² Deep-Dive Slide ---
+    comp_formulas = [
+        ("formula_ugp", r"$P_{\mathrm{UGP}}(u, i) = \frac{\mathrm{count}(u, i)}{T_u - 1}$", (4.2, 0.72), 16.5),
+        ("formula_tpi", r"$\mathbf{g}_u = \sum_{t=1}^{T_u-1} \gamma^{\,T_u-1-t}\,\mathbf{b}_{u,t} \;\rightarrow\; \mathbf{h}_u = \mathrm{ReLU}(\mathbf{W}_e \mathbf{g}_u)$", (6.2, 0.72), 13.5),
+        ("formula_alpha", r"$\alpha_u = \sigma(\mathbf{w}_\alpha^\top \mathbf{f}_u + b_\alpha) \;\in\; (0, 1)$", (4.6, 0.65), 15.0),
+    ]
+    with plt.rc_context({"mathtext.fontset": "cm"}):
+        for key, tex, fsize, pts in comp_formulas:
+            fig, ax = plt.subplots(figsize=fsize)
+            fig.patch.set_alpha(0.0)
+            ax.set_facecolor("none")
+            ax.axis("off")
+            ax.text(0.5, 0.5, tex, ha="center", va="center", fontsize=pts, color=NAVY_HEX)
+            plt.tight_layout(pad=0.04)
+            fp = CHART_DIR / f"{key}.png"
+            fig.savefig(fp, dpi=300, transparent=True)
+            plt.close(fig)
+            paths[key] = fp
+
     return paths
 
 
@@ -402,7 +421,7 @@ def build_deck() -> Path:
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
-    TOTAL = 13
+    TOTAL = 15
 
     # =========================================================================
     # SLIDE 1: TRANG BÌA (Gọn gàng, tên GVHD ở trên & to hơn tên SV)
@@ -637,11 +656,103 @@ Bên cạnh M², em bổ sung thêm ALS và Item-CF để mở rộng khả năn
 Nhờ kết hợp 4 nguồn, phễu lọc Tầng 1 đã bao phủ được gần một nửa (48.3%) tổng số món khách thực sự mua ở tháng 2/2025.""")
 
     # =========================================================================
-    # SLIDE 8: GIẢI THÍCH 3 YẾU TỐ M² KÈM VÍ DỤ DỄ HIỂU (CHỈ SỐ DƯỚI CHUẨN TOÁN)
+    # SLIDE 8 (MỚI): CHI TIẾT 3 THÀNH PHẦN CÔNG THỨC TRONG M²-gp²t
+    # =========================================================================
+    s8_math = prs.slides.add_slide(blank)
+    add_chrome(
+        s8_math, 8, TOTAL, "06 • CHI TIẾT M²-gp²t",
+        "Chi tiết 3 Thành phần Toán học của M²-gp²t",
+        "Cách bài báo M² tính toán Sở thích lặp lại, Chuyển đổi giỏ hàng và Trọng số cá nhân.",
+    )
+    rows_m2 = [
+        (
+            "1. Sở thích lặp lại (P_{UGP})",
+            "formula_ugp",
+            Inches(3.25),
+            "Tần suất món i xuất hiện trong các giỏ hàng quá khứ của khách u.\nKhông cần tham số học — đo trực tiếp độ trung thành với tã, sữa quen thuộc.",
+            PINK_LIGHT, ROSE,
+        ),
+        (
+            "2. Chuyển đổi giỏ hàng (S_{TPI} — ed-Trans)",
+            "formula_tpi",
+            Inches(4.75),
+            "Gom lịch sử giỏ hàng với hệ số suy giảm thời gian γ = 0.7 (giỏ gần nhất nặng hơn),\nsau đó đi qua mạng mã hóa – giải mã (d = 64) để suy ra món tiếp theo phù hợp.",
+            BLUE_LIGHT, NAVY,
+        ),
+        (
+            "3. Trọng số pha trộn cá nhân (α_{u})",
+            "formula_alpha",
+            Inches(3.55),
+            "Học riêng cho từng khách từ số lượng giỏ & độ đa dạng sản phẩm đã mua.\nTự động cân bằng giữa mua lại đồ cũ (α lớn) và khám phá đồ mới (α nhỏ).",
+            WHITE, TEAL,
+        ),
+    ]
+    for i, (rtitle, fkey, fw, rdesc, bgc, acc) in enumerate(rows_m2):
+        y0 = Inches(1.80 + i * 1.66)
+        add_rounded_box(s8_math, Inches(0.65), y0, Inches(12.03), Inches(1.48), bgc, border_color=acc)
+        # Left title & description
+        add_math_text(s8_math, Inches(0.88), y0 + Inches(0.14), Inches(6.55), Inches(0.36), rtitle, size=13.5, bold=True, color=acc)
+        add_text(s8_math, Inches(0.88), y0 + Inches(0.54), Inches(6.55), Inches(0.85), rdesc, size=11.4, color=NAVY)
+        # Right formula box
+        add_rounded_box(s8_math, Inches(7.55), y0 + Inches(0.22), Inches(4.92), Inches(1.04), WHITE, border_color=BORDER)
+        f_left = Inches(7.55) + (Inches(4.92) - fw) / 2
+        s8_math.shapes.add_picture(str(charts[fkey]), f_left, y0 + Inches(0.38), width=fw)
+
+    set_notes(s8_math, """[4:40 – 5:25 | 45 giây]
+Đi sâu hơn vào cơ chế bài báo M²-gp²t, công thức tổng hợp gồm 3 thành phần rõ ràng:
+Thành phần 1 là P_UGP: tính trực tiếp tỷ lệ số giỏ hàng có chứa sản phẩm i trên tổng số giỏ của khách — nắm bắt hành vi mua lặp lại.
+Thành phần 2 là S_TPI (mạng ed-Trans): tổng hợp các giỏ hàng quá khứ theo hệ số suy giảm thời gian γ = 0.7 để ưu tiên giỏ hàng gần nhất, rồi chiếu qua tầng ẩn 64 chiều để học quy luật chuyển đổi sản phẩm.
+Thành phần 3 là trọng số cá nhân α_u đi qua hàm sigmoid: tự động học riêng cho từng người dựa trên độ dài lịch sử và mức độ đa dạng giỏ hàng.""")
+
+    # =========================================================================
+    # SLIDE 9 (MỚI): HUẤN LUYỆN M² & SỰ PHỐI HỢP 4 NGUỒN STAGE 1
+    # =========================================================================
+    s9_syn = prs.slides.add_slide(blank)
+    add_chrome(
+        s9_syn, 9, TOTAL, "06 • HUẤN LUYỆN & ĐA NGUỒN",
+        "Huấn luyện M² & Vai trò 4 Nguồn Ứng viên",
+        "Cách M² học dự đoán giỏ hàng kế tiếp và lý do cần kết hợp thêm 3 nguồn bổ trợ.",
+    )
+    # Left column: M² Training flow
+    add_rounded_box(s9_syn, Inches(0.65), Inches(1.82), Inches(5.45), Inches(4.82), WHITE, border_color=BORDER)
+    add_text(s9_syn, Inches(0.88), Inches(2.02), Inches(5.0), Inches(0.38), "Quy trình huấn luyện M²-gp²t", size=15, bold=True, color=ROSE)
+    add_bullets(
+        s9_syn, Inches(0.88), Inches(2.54), Inches(5.0), Inches(3.9),
+        [
+            ("Tạo mẫu huấn luyện tự nhiên:", "Với mỗi khách có ≥ 2 giỏ hàng, lấy giỏ cuối cùng làm nhãn dự đoán và các giỏ trước đó làm đầu vào."),
+            ("Hàm mất mát (Cross-Entropy):", "Tối ưu xác suất Softmax trên toàn bộ 27,332 sản phẩm để đẩy đúng các món trong giỏ kế tiếp lên đầu."),
+            ("Thuật toán Adagrad + Early Stopping:", "Tự động dừng khi mất mát trên tập kiểm định nội bộ không cải thiện, tránh học vẹt."),
+            ("Điểm mạnh & Giới hạn của M²:", "Rất mạnh với khách cũ (Warm R@80 = 53.6%), nhưng cần nguồn khác hỗ trợ khám phá món mới & khách Cold-start."),
+        ],
+        size=11.8, space_after=10,
+    )
+
+    # Right column: 4-Source Stage 1 Complementarity
+    add_rounded_box(s9_syn, Inches(6.35), Inches(1.82), Inches(6.33), Inches(4.82), BLUE_LIGHT, border_color=BLUE)
+    add_text(s9_syn, Inches(6.58), Inches(2.02), Inches(5.9), Inches(0.38), "Phân công nhiệm vụ 4 nguồn ở Tầng 1", size=15, bold=True, color=NAVY)
+
+    sources = [
+        ("1. M²-gp²t (Top-80)", "Trụ cột chính: học mua lặp lại + chuyển đổi giỏ hàng theo thời gian.", ROSE),
+        ("2. Implicit ALS (Top-30)", "Phân rã ma trận: tìm món MỚI dựa trên nhóm khách hàng có gu giống nhau.", NAVY),
+        ("3. Item-CF 180 ngày (Top-30)", "Đồng xuất hiện trong giỏ: bắt các cặp hay mua kèm (tã + khăn ướt, sữa + bình).", NAVY),
+        ("4. Global & Local Pop 30d", "Bán chạy theo cửa hàng/tỉnh: giải quyết trực tiếp 135,235 khách Cold-start.", TEAL),
+    ]
+    for i, (st, sb, sacc) in enumerate(sources):
+        y0 = Inches(2.58 + i * 0.96)
+        add_rounded_box(s9_syn, Inches(6.58), y0, Inches(5.88), Inches(0.84), WHITE, border_color=sacc)
+        add_text(s9_syn, Inches(6.74), y0 + Inches(0.06), Inches(5.55), Inches(0.28), st, size=12, bold=True, color=sacc)
+        add_text(s9_syn, Inches(6.74), y0 + Inches(0.36), Inches(5.55), Inches(0.42), sb, size=11, color=SLATE)
+
+    set_notes(s9_syn, """[5:25 – 6:10 | 45 giây]
+Về cách huấn luyện, với mỗi khách hàng có từ 2 giỏ trở lên, M² lấy giỏ cuối làm nhãn và các giỏ trước đó làm đầu vào, tối ưu bằng hàm Cross-Entropy trên 27,332 sản phẩm với Adagrad và Early Stopping.
+M² một mình đã phủ được tới 53.6% giỏ hàng khách cũ trong Top-80. Tuy nhiên để bao phủ thêm các sản phẩm mới và nhóm khách Cold-start, em kết hợp thêm 3 nguồn bổ trợ có vai trò không trùng lắp: ALS tìm món mới theo người giống gu, Item-CF bắt các cặp mua kèm trong 180 ngày gần nhất, và Local Pop phục vụ khách mới theo đúng khu vực.""")
+
+    # =========================================================================
+    # SLIDE 10: GIẢI THÍCH 3 YẾU TỐ M² KÈM VÍ DỤ DỄ HIỂU (CHỈ SỐ DƯỚI CHUẨN TOÁN)
     # =========================================================================
     s8 = prs.slides.add_slide(blank)
     add_chrome(
-        s8, 8, TOTAL, "06 • MINH HỌA M²",
+        s8, 10, TOTAL, "06 • MINH HỌA M²",
         "Giải thích 3 Yếu tố của M² qua Ví dụ Thực tế",
         "Cách mô hình M² hiểu thói quen mua tã, sữa của từng bậc phụ huynh tại Con Cưng.",
     )
@@ -673,25 +784,23 @@ Nhờ kết hợp 4 nguồn, phễu lọc Tầng 1 đã bao phủ được gần
         add_text(s8, left + Inches(0.20), Inches(2.74), Inches(3.48), Inches(0.55), esub, size=12, bold=True, color=NAVY)
         add_math_text(s8, left + Inches(0.20), Inches(3.38), Inches(3.48), Inches(3.05), ebody, size=12.2, color=SLATE)
 
-    set_notes(s8, """[4:40 – 5:35 | 55 giây]
-Để dễ hình dung cơ chế của M², em xin minh họa bằng ví dụ thực tế của một khách hàng tại Con Cưng:
-Yếu tố thứ nhất là P_UGP (sở thích lặp lại): nếu chị Lan đã mua 8 lần hộp sữa Meiji và tã Merries thì P_UGP sẽ chấm điểm rất cao cho đúng 2 món quen này.
-Yếu tố thứ hai là S_TPI (chuyển đổi giỏ hàng): dựa vào giỏ hàng gần đây (ví dụ mua tã size S), mô hình học từ cộng đồng để gợi ý món kế tiếp phù hợp như lên tã size M hay bột ăn dặm.
-Và yếu tố thứ ba là trọng số cá nhân α_u: mô hình tự học riêng cho từng người — mẹ nào trung thành món cũ thì α cao, mẹ nào thích thử món mới thì α thấp hơn.""")
+    set_notes(s8, """[6:10 – 6:50 | 40 giây]
+Để minh họa trực quan 3 thành phần vừa trình bày:
+Nếu chị Lan đã mua 8 lần Sữa Meiji và Tã Merries thì P_UGP chấm điểm rất cao cho 2 món quen này.
+Nếu tháng trước chị mua Tã size S, S_TPI học từ cộng đồng để đẩy Tã size M và Bột ăn dặm lên.
+Và α_u tự điều chỉnh: chị Lan trung thành hãng cũ sẽ có α ≈ 0.85, còn chị Mai thích thử đồ mới có α ≈ 0.45.""")
 
     # =========================================================================
-    # SLIDE 9: ĐẶC TRƯNG STAGE 2 — TỶ LỆ ĐÓNG GÓP & TOP-5 ĐẶC TRƯNG (BỎ TỐI ƯU CODE)
+    # SLIDE 11: ĐẶC TRƯNG STAGE 2 — TỶ LỆ ĐÓNG GÓP & TOP-5 ĐẶC TRƯNG
     # =========================================================================
     s9 = prs.slides.add_slide(blank)
     add_chrome(
-        s9, 9, TOTAL, "07 • TẦNG 2 — ĐẶC TRƯNG",
+        s9, 11, TOTAL, "07 • TẦNG 2 — ĐẶC TRƯNG",
         "Tỷ lệ Đóng góp & Top-5 Đặc trưng Quan trọng",
         "LightGBM LambdaRank kết hợp 44 đặc trưng; 5 đặc trưng dẫn đầu chiếm ~69% sức mạnh mô hình.",
     )
-    # Left: Feature Importance chart
     s9.shapes.add_picture(str(charts["fi"]), Inches(0.55), Inches(1.80), width=Inches(6.25))
 
-    # Right: Detailed explanation of ONLY Top-5 features
     add_rounded_box(s9, Inches(6.95), Inches(1.80), Inches(5.75), Inches(4.85), WHITE, border_color=BORDER)
     add_text(s9, Inches(7.18), Inches(1.98), Inches(5.3), Inches(0.38), "Giải thích 5 đặc trưng đóng góp cao nhất", size=14.5, bold=True, color=ROSE)
 
@@ -709,21 +818,16 @@ Và yếu tố thứ ba là trọng số cá nhân α_u: mô hình tự học ri
         add_text(s9, Inches(7.28), y0 + Inches(0.05), Inches(5.10), Inches(0.26), ft, size=11.5, bold=True, color=NAVY)
         add_text(s9, Inches(7.28), y0 + Inches(0.31), Inches(5.10), Inches(0.36), fd, size=10.5, color=SLATE)
 
-    set_notes(s9, """[5:35 – 6:30 | 55 giây]
+    set_notes(s9, """[6:50 – 7:35 | 45 giây]
 Ở Tầng 2, em huấn luyện LightGBM LambdaRank với 44 đặc trưng. Biểu đồ bên trái thể hiện tỷ lệ đóng góp Gain của Top-10 đặc trưng cao nhất.
-Em xin giải thích kỹ 5 đặc trưng quan trọng nhất chiếm gần 70% sức mạnh mô hình:
-Đứng đầu là m2_r_hat (33.5%) — điểm dự đoán tổng hợp từ M².
-Thứ hai là m2_p_ugp (14.5%) — thói quen mua lặp lại của khách.
-Thứ ba là ui_days_since_last (10.3%) — số ngày từ lần mua cuối, cực kỳ hiệu quả với tã sữa có chu kỳ mua đều.
-Thứ tư và năm là m2_rank (6.2%) và m2_s_tpi (4.6%) — thứ hạng và điểm chuyển đổi giỏ hàng từ M².
-Ngoài ra các đặc trưng như brand, danh mục, xu hướng 7 ngày và tỉnh thành giúp cải thiện mạnh cho món mới và khách Cold-start.""")
+5 đặc trưng dẫn đầu chiếm gần 70% sức mạnh mô hình: m2_r_hat (33.5%), m2_p_ugp (14.5%), số ngày từ lần mua cuối ui_days_since_last (10.3%), thứ hạng m2_rank (6.2%) và điểm chuyển đổi m2_s_tpi (4.6%).""")
 
     # =========================================================================
-    # SLIDE 10: KẾT QUẢ 9 PHƯƠNG PHÁP TRÊN 100% TẬP TEST
+    # SLIDE 12: KẾT QUẢ 9 PHƯƠNG PHÁP TRÊN 100% TẬP TEST
     # =========================================================================
     s10 = prs.slides.add_slide(blank)
     add_chrome(
-        s10, 10, TOTAL, "08 • KẾT QUẢ THỰC NGHIỆM",
+        s10, 12, TOTAL, "08 • KẾT QUẢ THỰC NGHIỆM",
         "So sánh 9 Phương pháp trên 100% Tập Test",
         "Đánh giá công bằng trên 644,970 khách hàng thật của tháng 02/2025 (final_groundtruth).",
     )
@@ -733,18 +837,16 @@ Ngoài ra các đặc trưng như brand, danh mục, xu hướng 7 ngày và t�
     add_kpi_card(s10, Inches(9.30), Inches(3.48), Inches(3.38), Inches(1.42), "36.17%", "Khách cũ (WARM R@10)", "Đoán trúng > 1/3 giỏ hàng (~1.2 món)", NAVY)
     add_kpi_card(s10, Inches(9.30), Inches(5.11), Inches(3.38), Inches(1.42), "4.96%", "Khách mới (COLD R@10)", "Vượt xa gợi ý phổ biến Pop30d (3.22%)", TEAL)
 
-    set_notes(s10, """[6:30 – 7:25 | 55 giây]
+    set_notes(s10, """[7:35 – 8:20 | 45 giây]
 Đây là kết quả thực nghiệm đầy đủ của 9 phương pháp trên 100% tập Test gồm 644,970 khách hàng thật của tháng 2/2025.
-Mô hình đề xuất Two-Stage v2 FULL đạt kết quả cao nhất ở mọi thước đo: Recall@10 đạt 29.63% và NDCG@10 đạt 28.10%.
-Tính riêng nhóm khách cũ, hệ thống đoán trúng 36.17% — tức hơn 1/3 giỏ hàng thực tế của khách hàng, trung bình đúng 1.2 món trong 10 gợi ý giữa 27,332 sản phẩm.
-Với nhóm khách mới chưa có lịch sử mua, Recall@10 đạt 4.96%, cao hơn rõ rệt so với chỉ gợi ý món bán chạy 3.22%.""")
+Two-Stage v2 FULL đạt cao nhất ở mọi thước đo: Recall@10 = 29.63%, NDCG@10 = 28.10%. Riêng khách cũ đoán trúng 36.17% (> 1/3 giỏ hàng, ~1.2 món trúng trong Top-10), còn khách mới Cold-start đạt 4.96%.""")
 
     # =========================================================================
-    # SLIDE 11: ABLATION STUDY (ĐÃ BỎ 3 Ô +XX% / -XX% THEO GÓP Ý)
+    # SLIDE 13: ABLATION STUDY
     # =========================================================================
     s11 = prs.slides.add_slide(blank)
     add_chrome(
-        s11, 11, TOTAL, "09 • ĐÁNH GIÁ KẾT HỢP",
+        s11, 13, TOTAL, "09 • ĐÁNH GIÁ KẾT HỢP",
         "Hiệu quả Kết hợp M² và Hệ thống Hai tầng",
         "Đối chiếu trực tiếp giữa Chỉ M², Chỉ LightGBM (không M²), Two-Stage v1 và Two-Stage v2.",
     )
@@ -756,17 +858,15 @@ Với nhóm khách mới chưa có lịch sử mua, Recall@10 đạt 4.96%, cao 
         "Kết luận: Thiếu M² (chỉ dùng LightGBM) hay thiếu Tầng 2 (chỉ dùng M²) đều giảm mạnh độ chính xác — sự kết hợp dẫn đầu ở cả 3 phân khúc ALL, WARM và COLD.",
         size=11.8, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
     )
-    set_notes(s11, """[7:25 – 8:15 | 50 giây]
-Để kiểm chứng vai trò của từng thành phần, biểu đồ này so sánh 4 cấu hình trên cả 3 phân khúc khách hàng:
-Có thể thấy rõ nếu chỉ dùng LightGBM mà bỏ M² thì kết quả ở khách cũ giảm mạnh từ 0.362 xuống 0.307; ngược lại nếu chỉ dùng bài báo gốc M² một tầng thì chỉ đạt 0.328 ở khách cũ và rất yếu ở khách mới (0.032).
-Khi kết hợp cả M² và Tầng 2 LightGBM ở phiên bản v2 FULL (cột màu đỏ), hệ thống đạt điểm cao nhất đồng đều trên cả nhóm tất cả, khách cũ và khách mới.""")
+    set_notes(s11, """[8:20 – 8:55 | 35 giây]
+Biểu đồ Ablation Study khẳng định rõ: bỏ M² (chỉ dùng LightGBM) làm khách cũ giảm từ 0.362 xuống 0.307; ngược lại chỉ dùng M² một tầng chỉ đạt 0.328 ở khách cũ và 0.032 ở khách mới. Kết hợp cả hai ở v2 FULL dẫn đầu đồng đều cả 3 nhóm.""")
 
     # =========================================================================
-    # SLIDE 12: VÒNG ĐỜI TỰ CẢI TIẾN MLOPS (GẮN ĐÚNG src/mlops_lifecycle.py)
+    # SLIDE 14: VÒNG ĐỜI TỰ CẢI TIẾN MLOPS
     # =========================================================================
     s12 = prs.slides.add_slide(blank)
     add_chrome(
-        s12, 12, TOTAL, "10 • MLOPS",
+        s12, 14, TOTAL, "10 • MLOPS",
         "Vòng đời Tự Cải Tiến Mô hình (MLOps)",
         "Cài đặt gọn nhẹ trong src/mlops_lifecycle.py giúp hệ thống tự giám sát và cập nhật an toàn.",
     )
@@ -785,12 +885,8 @@ Khi kết hợp cả M² và Tầng 2 LightGBM ở phiên bản v2 FULL (cột m
         if i < 3:
             add_text(s12, left + Inches(2.82), Inches(3.95), Inches(0.32), Inches(0.5), "➜", size=20, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
 
-    set_notes(s12, """[8:15 – 9:10 | 55 giây]
-Do hành vi mua sắm Mẹ & Bé thay đổi theo mùa vụ và độ tuổi bé, em bổ sung thêm vòng đời tự cải tiến MLOps đơn giản trong module src/mlops_lifecycle.py gồm 4 bước khép kín:
-Thứ nhất là hàm check_drift theo dõi độ lệch khách mới và cảnh báo nếu Recall@10 giảm quá 3%.
-Thứ hai là huấn luyện mô hình ứng viên Challenger trên dữ liệu tháng mới.
-Thứ ba là cổng duyệt tự động Champion-vs-Challenger: chỉ cho phép lên Production khi mô hình mới thực sự tốt hơn bản đang chạy.
-Thứ tư là lưu lịch sử vào registry.json, hỗ trợ khôi phục lại bản cũ ngay lập tức nếu cần.""")
+    set_notes(s12, """[8:55 – 9:30 | 35 giây]
+Để hệ thống thích nghi liên tục theo mùa vụ và độ tuổi bé, em cài đặt vòng đời MLOps gọn nhẹ trong src/mlops_lifecycle.py: giám sát Drift, huấn luyện mô hình ứng viên, kiểm duyệt tự động Champion-vs-Challenger và lưu registry.json hỗ trợ Rollback tức thì.""")
 
     # =========================================================================
     # SLIDE 13: KẾT LUẬN & Q&A
