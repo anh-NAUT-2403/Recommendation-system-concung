@@ -428,7 +428,7 @@ def build_deck() -> Path:
     add_rounded_box(s1, Inches(3.15), Inches(4.35), Inches(7.03), Inches(1.48), PINK_LIGHT, border_color=PINK)
     add_text(
         s1, Inches(3.35), Inches(4.55), Inches(6.63), Inches(0.52),
-        "Giảng viên hướng dẫn: [Điền tên GVHD]",
+        "Giảng viên hướng dẫn: Huỳnh Văn Tín",
         size=16.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
     )
     add_text(
