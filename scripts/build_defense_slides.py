@@ -405,7 +405,7 @@ def build_deck() -> Path:
     TOTAL = 13
 
     # =========================================================================
-    # SLIDE 1: TRANG BÌA
+    # SLIDE 1: TRANG BÌA (Gọn gàng, tên GVHD ở trên & to hơn tên SV)
     # =========================================================================
     s1 = prs.slides.add_slide(blank)
     set_slide_bg(s1)
@@ -414,28 +414,27 @@ def build_deck() -> Path:
     add_oval(s1, Inches(-0.9), Inches(4.8), Inches(3.8), Inches(3.5), BLUE)
     add_oval(s1, Inches(10.2), Inches(4.7), Inches(4.0), Inches(3.6), PINK)
 
-    b_pill = add_rounded_box(s1, Inches(4.45), Inches(1.35), Inches(4.43), Inches(0.46), BLUE_LIGHT)
-    b_pill.adjustments[0] = 0.5
-    add_text(s1, Inches(4.5), Inches(1.40), Inches(4.33), Inches(0.36), "BÁO CÁO ĐỒ ÁN CHUYÊN NGÀNH / TỐT NGHIỆP", size=11.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
-
     add_text(
-        s1, Inches(1.3), Inches(2.05), Inches(10.73), Inches(1.55),
-        "XÂY DỰNG HỆ THỐNG GỢI Ý GIỎ HÀNG TIẾP THEO\nCHO CHUỖI BÁN LẺ CON CƯNG",
-        size=30, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
+        s1, Inches(1.2), Inches(1.75), Inches(10.93), Inches(1.45),
+        "HỆ THỐNG GỢI Ý GIỎ HÀNG TIẾP THEO\nCHO CHUỖI CON CƯNG",
+        size=32, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
     )
     add_text(
-        s1, Inches(2.0), Inches(3.65), Inches(9.33), Inches(0.55),
-        "Kiến trúc Hai tầng (Two-Stage): Kết hợp Mô hình M²-gp²t & LightGBM",
-        size=16.5, bold=True, color=ROSE, align=PP_ALIGN.CENTER,
+        s1, Inches(2.0), Inches(3.32), Inches(9.33), Inches(0.55),
+        "Kết hợp M²-gp²t & LightGBM theo Kiến trúc Hai tầng",
+        size=17, bold=True, color=ROSE, align=PP_ALIGN.CENTER,
     )
 
-    add_rounded_box(s1, Inches(3.35), Inches(4.60), Inches(6.63), Inches(1.45), PINK_LIGHT, border_color=PINK)
+    add_rounded_box(s1, Inches(3.15), Inches(4.35), Inches(7.03), Inches(1.48), PINK_LIGHT, border_color=PINK)
     add_text(
-        s1, Inches(3.55), Inches(4.78), Inches(6.23), Inches(1.12),
-        "Sinh viên thực hiện: Phan Vũ Anh Tuấn (MSSV: 23521727)\n"
-        "Giảng viên hướng dẫn: [Điền tên GVHD]\n"
-        "Thời lượng trình bày: 10 phút",
-        size=13.5, color=NAVY, align=PP_ALIGN.CENTER,
+        s1, Inches(3.35), Inches(4.55), Inches(6.63), Inches(0.52),
+        "Giảng viên hướng dẫn: [Điền tên GVHD]",
+        size=16.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
+    )
+    add_text(
+        s1, Inches(3.35), Inches(5.16), Inches(6.63), Inches(0.45),
+        "Sinh viên thực hiện: Phan Vũ Anh Tuấn (MSSV: 23521727)",
+        size=13.5, bold=False, color=SLATE, align=PP_ALIGN.CENTER,
     )
     set_notes(s1, """[0:00 – 0:20 | 20 giây]
 Kính chào quý thầy cô trong hội đồng. Em là Phan Vũ Anh Tuấn.
