@@ -1,6 +1,6 @@
 """Generate clean, minimalist 13-slide Thesis Defense PowerPoint (.pptx).
 
-Style: Pink & Blue Playful Modern (Con Cưng Mother & Baby edition).
+Style: Pink & Blue Playful Modern (Baby Products edition).
 Every slide title is strictly kept single-line (< 48 chars, 21pt) with generous
 spacing so zero text overlap can occur in PowerPoint, Google Slides, or Canva.
 """
@@ -20,7 +20,7 @@ from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
 # ---------------------------------------------------------------------------
-# Color Palette (Pink & Blue Playful Modern — Con Cưng Edition)
+# Color Palette (Pink & Blue Playful Modern — Baby Products Edition)
 # ---------------------------------------------------------------------------
 BG_HEX = "#FDFBFA"
 NAVY_HEX = "#1E3A5F"
@@ -49,7 +49,7 @@ FONT = "DejaVu Sans"
 
 OUT_DIR = Path("docs")
 CHART_DIR = OUT_DIR / "slide_charts"
-OUT_PPTX = OUT_DIR / "Slide_Bao_Ve_ConCung_TwoStage_M2_LightGBM.pptx"
+OUT_PPTX = OUT_DIR / "Slide_Bao_Ve_DS300_San_Pham_Em_Be.pptx"
 
 
 # ---------------------------------------------------------------------------
@@ -387,7 +387,7 @@ def add_chrome(slide, slide_num: int, total: int, badge: str, title: str, subtit
 
     add_text(
         slide, Inches(0.65), Inches(7.08), Inches(9.2), Inches(0.28),
-        "Đồ án: Hệ thống Gợi ý Giỏ hàng Tiếp theo Con Cưng (Two-Stage M² + LightGBM)",
+        "DS300: Hệ thống Gợi ý Giỏ hàng Tiếp theo cho Sản phẩm Em bé (M² + LightGBM)",
         size=9.5, color=SLATE,
     )
     add_text(
@@ -435,7 +435,7 @@ def build_deck() -> Path:
 
     add_text(
         s1, Inches(1.2), Inches(1.75), Inches(10.93), Inches(1.45),
-        "HỆ THỐNG GỢI Ý GIỎ HÀNG TIẾP THEO\nCHO CHUỖI CON CƯNG",
+        "HỆ THỐNG GỢI Ý GIỎ HÀNG TIẾP THEO\nCHO SẢN PHẨM EM BÉ",
         size=32, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
     )
     add_text(
@@ -444,20 +444,20 @@ def build_deck() -> Path:
         size=17, bold=True, color=ROSE, align=PP_ALIGN.CENTER,
     )
 
-    add_rounded_box(s1, Inches(3.15), Inches(4.35), Inches(7.03), Inches(1.48), PINK_LIGHT, border_color=PINK)
+    add_rounded_box(s1, Inches(2.65), Inches(4.35), Inches(8.03), Inches(1.48), PINK_LIGHT, border_color=PINK)
     add_text(
-        s1, Inches(3.35), Inches(4.55), Inches(6.63), Inches(0.52),
+        s1, Inches(2.85), Inches(4.54), Inches(7.63), Inches(0.52),
         "Giảng viên hướng dẫn: Huỳnh Văn Tín",
         size=16.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
     )
     add_text(
-        s1, Inches(3.35), Inches(5.16), Inches(6.63), Inches(0.45),
+        s1, Inches(2.85), Inches(5.16), Inches(7.63), Inches(0.45),
         "Sinh viên thực hiện: Phan Vũ Anh Tuấn (MSSV: 23521727)",
         size=13.5, bold=False, color=SLATE, align=PP_ALIGN.CENTER,
     )
     set_notes(s1, """[0:00 – 0:20 | 20 giây]
 Kính chào quý thầy cô trong hội đồng. Em là Phan Vũ Anh Tuấn.
-Hôm nay em xin trình bày đề tài xây dựng Hệ thống Gợi ý Giỏ hàng Tiếp theo cho chuỗi bán lẻ Mẹ & Bé Con Cưng, kết hợp mô hình M² và LightGBM theo kiến trúc hai tầng.""")
+Hôm nay em xin trình bày đề tài xây dựng Hệ thống Gợi ý Giỏ hàng Tiếp theo cho bán lẻ sản phẩm cho em bé, kết hợp mô hình M² và LightGBM theo kiến trúc hai tầng.""")
 
     # =========================================================================
     # SLIDE 2: GIỚI THIỆU BÀI TOÁN GỢI Ý TÃ, SỮA TẠI CON CƯNG (MỚI)
@@ -469,7 +469,7 @@ Hôm nay em xin trình bày đề tài xây dựng Hệ thống Gợi ý Giỏ h
         "Làm sao dự đoán chính xác Top-10 sản phẩm khách hàng sẽ mua trong tháng tiếp theo?",
     )
     cards_s2 = [
-        ("Đặc thù mua sắm tại Con Cưng", "Khách hàng chủ yếu là ba mẹ mua tã, sữa bột, khăn ướt, đồ ăn dặm.\n\nNhu cầu diễn ra định kỳ mỗi tháng nhưng thay đổi liên tục khi bé lớn lên.", PINK_LIGHT, ROSE),
+        ("Đặc thù mua sắm cho sản phẩm em bé", "Khách hàng chủ yếu là ba mẹ mua tã, sữa bột, khăn ướt, đồ ăn dặm.\n\nNhu cầu diễn ra định kỳ mỗi tháng nhưng thay đổi liên tục khi bé lớn lên.", PINK_LIGHT, ROSE),
         ("Hai hành vi diễn ra song song", "• Mua lặp lại (Repeat): Hết bịch tã, hết hộp sữa quen lại mua tiếp.\n\n• Khám phá món mới (Explore): Bé lớn lên đổi tã size S → M → L, đổi sữa số 1 → số 2.", BLUE_LIGHT, NAVY),
         ("Mục tiêu của hệ thống", "Từ lịch sử giỏ hàng quá khứ, dự đoán Top-10 sản phẩm khách sẽ mua ở tháng kế tiếp.\n\nGiúp khách tìm nhanh đúng món cần, tăng trải nghiệm & doanh thu.", WHITE, TEAL),
     ]
@@ -480,8 +480,8 @@ Hôm nay em xin trình bày đề tài xây dựng Hệ thống Gợi ý Giỏ h
         add_text(s2, left + Inches(0.22), Inches(2.95), Inches(3.44), Inches(3.3), b, size=13.2, color=NAVY)
 
     set_notes(s2, """[0:20 – 1:05 | 45 giây]
-Trước hết, em xin giới thiệu ngắn gọn về bài toán tại chuỗi bán lẻ Mẹ & Bé Con Cưng.
-Khách hàng của Con Cưng chủ yếu là các bậc phụ huynh mua tã, sữa, đồ ăn dặm. Hành vi mua sắm có 2 đặc thù song song: vừa mua lặp lại theo chu kỳ khi hết tã/sữa, vừa thay đổi sản phẩm mới khi em bé lớn dần như lên size tã hoặc đổi số sữa.
+Trước hết, em xin giới thiệu ngắn gọn về bài toán tại bán lẻ sản phẩm cho em bé.
+Khách hàng sản phẩm cho em bé chủ yếu là các bậc phụ huynh mua tã, sữa, đồ ăn dặm. Hành vi mua sắm có 2 đặc thù song song: vừa mua lặp lại theo chu kỳ khi hết tã/sữa, vừa thay đổi sản phẩm mới khi em bé lớn dần như lên size tã hoặc đổi số sữa.
 Vì vậy mục tiêu đề tài là xây dựng hệ thống dự đoán Top-10 sản phẩm phù hợp nhất cho từng khách hàng trong tháng tiếp theo.""")
 
     # =========================================================================
@@ -490,7 +490,7 @@ Vì vậy mục tiêu đề tài là xây dựng hệ thống dự đoán Top-10
     s3 = prs.slides.add_slide(blank)
     add_chrome(
         s3, 3, TOTAL, "02 • BỘ DỮ LIỆU",
-        "Tổng quan Bộ dữ liệu Con Cưng & Thách thức",
+        "Tổng quan Bộ dữ liệu & Thách thức",
         "Dữ liệu giao dịch thực tế trong 13 tháng (01/2024 – 01/2025) và tập đánh giá T02/2025.",
     )
     add_kpi_card(s3, Inches(0.65), Inches(1.82), Inches(2.85), Inches(1.50), "38.49M", "Giao dịch sạch", "Từ 01/2024 đến 01/2025", ROSE)
@@ -754,7 +754,7 @@ M² một mình đã phủ được tới 53.6% giỏ hàng khách cũ trong Top
     add_chrome(
         s8, 10, TOTAL, "06 • MINH HỌA M²",
         "Giải thích 3 Yếu tố của M² qua Ví dụ Thực tế",
-        "Cách mô hình M² hiểu thói quen mua tã, sữa của từng bậc phụ huynh tại Con Cưng.",
+        "Cách mô hình M² hiểu thói quen mua tã, sữa của từng bậc phụ huynh cho sản phẩm em bé.",
     )
     m2_examples = [
         (
@@ -901,7 +901,7 @@ Biểu đồ Ablation Study khẳng định rõ: bỏ M² (chỉ dùng LightGBM)
     add_text(s13, Inches(1.2), Inches(1.05), Inches(10.9), Inches(0.6), "KẾT LUẬN & HƯỚNG PHÁT TRIỂN", size=26, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
 
     concls = [
-        ("1. Kiến trúc Hai tầng hiệu quả trên dữ liệu lớn", "Kết hợp M²-gp²t, đa nguồn ứng viên và LightGBM LambdaRank xử lý trọn vẹn 38.49M giao dịch Con Cưng."),
+        ("1. Kiến trúc Hai tầng hiệu quả trên dữ liệu lớn", "Kết hợp M²-gp²t, đa nguồn ứng viên và LightGBM LambdaRank xử lý trọn vẹn 38.49M giao dịch sản phẩm em bé."),
         ("2. Kết quả kiểm chứng thuyết phục", "Đạt 29.63% Recall@10 (Khách cũ 36.17%, Khách mới 4.96%) trên 644,970 KH Test — vượt trội so với dùng đơn lẻ M² hoặc LightGBM."),
         ("3. Vòng đời tự cải tiến & Hướng mở rộng", "Đã tích hợp giám sát Drift, duyệt Champion/Challenger; tương lai mở rộng học chuỗi độ tuổi bé (SASRec) và sản phẩm mới (PhoBERT)."),
     ]
@@ -914,7 +914,7 @@ Biểu đồ Ablation Study khẳng định rõ: bỏ M² (chỉ dùng LightGBM)
     add_text(s13, Inches(2.0), Inches(5.65), Inches(9.33), Inches(0.58), "Cảm ơn Quý Thầy Cô đã lắng nghe!", size=24, bold=True, color=ROSE, align=PP_ALIGN.CENTER)
     add_text(s13, Inches(2.0), Inches(6.25), Inches(9.33), Inches(0.40), "Kính mời Hội đồng đặt câu hỏi & góp ý (Q&A)", size=14, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
     set_notes(s13, """[9:10 – 10:00 | 50 giây]
-Tóm lại, đồ án đã xây dựng thành công hệ thống gợi ý giỏ hàng tiếp theo hai tầng cho Con Cưng, chứng minh rõ hiệu quả kết hợp giữa M² và LightGBM trên 644,970 khách hàng thật, đồng thời bổ sung vòng đời MLOps tự cải tiến.
+Tóm lại, đồ án đã xây dựng thành công hệ thống gợi ý giỏ hàng tiếp theo hai tầng cho sản phẩm em bé, chứng minh rõ hiệu quả kết hợp giữa M² và LightGBM trên 644,970 khách hàng thật, đồng thời bổ sung vòng đời MLOps tự cải tiến.
 Trong tương lai, hệ thống có thể mở rộng thêm mô hình chuỗi thời gian để theo sát giai đoạn lớn lên của bé.
 Em xin chân thành cảm ơn quý thầy cô đã lắng nghe và rất mong nhận được câu hỏi từ hội đồng!""")
 

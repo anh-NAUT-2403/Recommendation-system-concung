@@ -1,11 +1,17 @@
-"""Generate comprehensive Vietnamese academic DOCX report for DS300 (UIT — VNU-HCM).
+"""Generate scientific paper-style DOCX report for DS300 (UIT — VNU-HCM).
 
-Cover page starts with the official UIT logo (`docs/assets/uit_logo.png`),
-followed by 7 in-depth chapters, verified tables, 250-300 DPI charts, LaTeX
-equations, Case Studies, Offline Batch Serving Demo, MLOps Lifecycle, and
-IEEE References.
+Closely matches the exact Springer/LNCS single-column Vietnamese research paper
+format of `Team10_Final_Report.pdf` (DS300 — Recommendation System):
+  - Top UIT logo + centered paper title + clean single-line author & advisor block
+  - Centered indented "Tóm tắt nội dung" + Keywords on Page 1
+  - Continuous numbered sections: 1 Giới Thiệu -> 2 Công Trình Liên Quan ->
+    3 Bộ Dữ Liệu -> 4 Hướng Tiếp Cận -> 5 Thực Nghiệm và Phân Tích Kết Quả ->
+    6 Kết Luận -> Tài liệu (no awkward chapter page breaks)
+  - Academic booktabs-style tables (caption "Bảng X" below) and crisp 250-300 DPI
+    charts & LaTeX equations (caption "Hình X" below)
+  - Zero brand-name mentions ("sản phẩm cho em bé" throughout)
 
-Output: `docs/Bao_Cao_DS300_He_Thong_Goi_Y_ConCung_TwoStage_M2_LightGBM.docx`
+Output: `docs/Bao_Cao_DS300_He_Thong_Goi_Y_San_Pham_Em_Be.docx`
 """
 
 from __future__ import annotations
@@ -21,30 +27,31 @@ from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
-from docx.shared import Cm, Inches, Pt, RGBColor
+from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = ROOT / "docs" / "assets"
 CHARTS_DIR = ROOT / "docs" / "slide_charts"
 LOGO_PATH = ASSETS_DIR / "uit_logo.png"
-OUT_DOCX = ROOT / "docs" / "Bao_Cao_DS300_He_Thong_Goi_Y_ConCung_TwoStage_M2_LightGBM.docx"
+OUT_DOCX = ROOT / "docs" / "Bao_Cao_DS300_He_Thong_Goi_Y_San_Pham_Em_Be.docx"
 
+INK = RGBColor(0x11, 0x18, 0x27)
 NAVY = RGBColor(0x1B, 0x36, 0x5D)
-ACCENT = RGBColor(0xC8, 0x1E, 0x4A)
-TEXT_DARK = RGBColor(0x1F, 0x29, 0x37)
-TEXT_MUTED = RGBColor(0x4B, 0x55, 0x63)
+MUTED = RGBColor(0x4B, 0x55, 0x63)
+LINK_BLUE = RGBColor(0x1D, 0x4E, 0xD8)
+FONT = "Times New Roman"
 
 
 # ---------------------------------------------------------------------------
-# 1. Generate 2 Extra Academic Diagrams for the Report
+# 1. Generate Clean Academic Diagrams & Formula PNGs (No Brand Names)
 # ---------------------------------------------------------------------------
-def build_report_diagrams() -> dict[str, Path]:
+def build_paper_figures() -> dict[str, Path]:
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     plt.rcParams["font.family"] = "DejaVu Sans"
     out: dict[str, Path] = {}
 
-    # --- Diagram 1: Temporal Split Diagram ---
-    fig, ax = plt.subplots(figsize=(9.2, 3.6), facecolor="white")
+    # --- Fig 1: Temporal Split Diagram ---
+    fig, ax = plt.subplots(figsize=(9.2, 3.4), facecolor="white")
     ax.set_facecolor("white")
     ax.set_xlim(0, 14.5)
     ax.set_ylim(0, 4.3)
@@ -56,44 +63,43 @@ def build_report_diagrams() -> dict[str, Path]:
         ax.plot([i, i], [0.45, 3.65], color="#E2E8F0", linewidth=0.8, linestyle="--", zorder=1)
 
     splits = [
-        ("Tập TRAIN\n(628,069 KH)", 0, 11, 11, 12, "#2563EB", "#F59E0B", 2.75),
-        ("Tập VALIDATION\n(650,348 KH)", 0, 12, 12, 13, "#2563EB", "#F59E0B", 1.75),
-        ("Tập TEST (Ground Truth)\n(644,970 KH)", 0, 13, 13, 14, "#1B365D", "#E11D48", 0.75),
+        ("Tập Train (628,069 KH)", 0, 11, 11, 12, "#2563EB", "#F59E0B", 2.75),
+        ("Tập Validation (650,348 KH)", 0, 12, 12, 13, "#2563EB", "#F59E0B", 1.75),
+        ("Tập Test — Ground Truth (644,970 KH)", 0, 13, 13, 14, "#1B365D", "#DC2626", 0.75),
     ]
     for name, h0, h1, l0, l1, hc, lc, y in splits:
-        ax.add_patch(mpatches.FancyBboxPatch((h0 + 0.08, y), h1 - h0 - 0.16, 0.58, boxstyle="round,pad=0.04", fc=hc, ec="none", alpha=0.88, zorder=2))
-        ax.text((h0 + h1) / 2, y + 0.29, f"Lịch sử đầu vào ({h1 - h0} tháng) — {name.splitlines()[0]}", ha="center", va="center", color="white", fontsize=8.4, fontweight="bold", zorder=3)
+        ax.add_patch(mpatches.FancyBboxPatch((h0 + 0.08, y), h1 - h0 - 0.16, 0.58, boxstyle="round,pad=0.04", fc=hc, ec="none", alpha=0.9, zorder=2))
+        ax.text((h0 + h1) / 2, y + 0.29, f"Lịch sử ({h1 - h0} tháng) — {name}", ha="center", va="center", color="white", fontsize=8.2, fontweight="bold", zorder=3)
         ax.add_patch(mpatches.FancyBboxPatch((l0 + 0.08, y), l1 - l0 - 0.16, 0.58, boxstyle="round,pad=0.04", fc=lc, ec="none", zorder=2))
         ax.text((l0 + l1) / 2, y + 0.29, "Nhãn", ha="center", va="center", color="white", fontsize=8.0, fontweight="bold", zorder=3)
 
-    ax.text(7.2, 0.18, "Ghi chú: Mọi đặc trưng & mô hình đều chỉ sử dụng dữ liệu giao dịch ≤ mốc cắt (Zero Data Leakage).", ha="center", va="center", fontsize=8.2, style="italic", color="#475569")
+    ax.text(7.2, 0.16, "Mọi đặc trưng và mô hình đều chỉ sử dụng dữ liệu giao dịch ≤ mốc cắt (Zero Data Leakage).", ha="center", va="center", fontsize=8.2, style="italic", color="#475569")
     plt.tight_layout()
     p_split = ASSETS_DIR / "fig_temporal_split.png"
     fig.savefig(p_split, dpi=250, facecolor="white")
     plt.close(fig)
     out["split"] = p_split
 
-    # --- Diagram 2: Full Two-Stage + Offline Batch Serving + MLOps Architecture ---
-    fig, ax = plt.subplots(figsize=(10.0, 4.6), facecolor="white")
+    # --- Fig 2: Full Two-Stage + Batch Serving + MLOps Architecture ---
+    fig, ax = plt.subplots(figsize=(10.0, 4.5), facecolor="white")
     ax.set_facecolor("white")
     ax.set_xlim(0, 10)
     ax.set_ylim(0, 4.8)
     ax.axis("off")
 
     def box(x, y, w, h, title, body, fc, ec, tc="#1B365D"):
-        ax.add_patch(mpatches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.08", fc=fc, ec=ec, lw=1.4, zorder=2))
+        ax.add_patch(mpatches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.08", fc=fc, ec=ec, lw=1.35, zorder=2))
         ax.text(x + w / 2, y + h - 0.28, title, ha="center", va="center", fontsize=8.6, fontweight="bold", color=tc, zorder=3)
         ax.text(x + w / 2, y + (h - 0.42) / 2, body, ha="center", va="center", fontsize=7.6, color="#1F2937", linespacing=1.35, zorder=3)
 
     box(0.2, 1.85, 1.85, 2.55, "DỮ LIỆU SẠCH", "38.49M giao dịch\n14.99M giỏ hàng\n2.57M khách hàng\n27,332 sản phẩm\n(6/6 Sanity PASS)", "#F8FAFC", "#1B365D")
-    box(2.45, 1.85, 2.30, 2.55, "STAGE 1 v2 (4 NGUỒN)", "• M²-gp²t (Top-80)\n• Implicit ALS (Top-30)\n• Item-CF 180d (Top-30)\n• Global & Local Pop 30d\n→ ~107 ứng viên / KH\n(PoolRecall 48.32%)", "#FFF1F2", "#E11D48", "#C81E4A")
-    box(5.15, 1.85, 2.35, 2.55, "STAGE 2 v2 (RANKING)", "44 Đặc trưng chuyên biệt:\n• 12 tín hiệu 4 nguồn\n• Chu kỳ mua lặp lại\n• Brand & Category\n• 5 cột nhân khẩu học\n→ LightGBM LambdaRank\n(675 cây, Final Retrain)", "#EFF6FF", "#2563EB", "#1D4ED8")
-    box(7.90, 1.85, 1.90, 2.55, "BATCH SERVING", "Top-10 cá nhân hóa\nLưu sẵn SQLite/Redis\n(concung_demo.db)\nTra cứu < 10 ms\n0% tải GPU client", "#ECFDF5", "#10B981", "#047857")
+    box(2.45, 1.85, 2.30, 2.55, "TẦNG 1 — 4 NGUỒN", "• M²-gp²t (Top-80)\n• Implicit ALS (Top-30)\n• Item-CF 180d (Top-30)\n• Global & Local Pop 30d\n→ ~107 ứng viên / KH\n(PoolRecall 48.32%)", "#FFF1F2", "#E11D48", "#C81E4A")
+    box(5.15, 1.85, 2.35, 2.55, "TẦNG 2 — XẾP HẠNG", "44 Đặc trưng chuyên biệt:\n• 12 tín hiệu 4 nguồn\n• Chu kỳ mua lặp lại\n• Brand & Category\n• 5 cột nhân khẩu học\n→ LightGBM LambdaRank\n(675 cây, Final Retrain)", "#EFF6FF", "#2563EB", "#1D4ED8")
+    box(7.90, 1.85, 1.90, 2.55, "BATCH SERVING", "Top-10 cá nhân hóa\nLưu sẵn SQLite/Redis\n(demo_bundle .db)\nTra cứu < 10 ms\n0% tải GPU client", "#ECFDF5", "#10B981", "#047857")
 
     for x0, x1 in [(2.12, 2.38), (4.82, 5.08), (7.57, 7.83)]:
-        ax.annotate("", xy=(x1, 3.12), xytext=(x0, 3.12), arrowprops=dict(arrowstyle="->", color="#1B365D", lw=1.8))
+        ax.annotate("", xy=(x1, 3.12), xytext=(x0, 3.12), arrowprops=dict(arrowstyle="->", color="#1B365D", lw=1.7))
 
-    # MLOps bottom feedback loop bar (full width, 2-line clean text)
     box(
         0.2, 0.22, 9.6, 1.15,
         "VÒNG ĐỜI TỰ CẢI TIẾN MLOPS (src/mlops_lifecycle.py)",
@@ -101,8 +107,8 @@ def build_report_diagrams() -> dict[str, Path]:
         "3. Cổng kiểm duyệt tự động (Champion vs Challenger Gate)   ➜   4. Lưu phiên bản registry.json & Rollback tức thì",
         "#FEFCE8", "#D97706", "#B45309",
     )
-    ax.annotate("", xy=(8.85, 1.44), xytext=(8.85, 1.78), arrowprops=dict(arrowstyle="->", color="#D97706", lw=1.6, ls="--"))
-    ax.annotate("", xy=(1.12, 1.78), xytext=(1.12, 1.44), arrowprops=dict(arrowstyle="->", color="#D97706", lw=1.6, ls="--"))
+    ax.annotate("", xy=(8.85, 1.44), xytext=(8.85, 1.78), arrowprops=dict(arrowstyle="->", color="#D97706", lw=1.5, ls="--"))
+    ax.annotate("", xy=(1.12, 1.78), xytext=(1.12, 1.44), arrowprops=dict(arrowstyle="->", color="#D97706", lw=1.5, ls="--"))
 
     plt.tight_layout()
     p_arch = ASSETS_DIR / "fig_architecture.png"
@@ -110,18 +116,32 @@ def build_report_diagrams() -> dict[str, Path]:
     plt.close(fig)
     out["arch"] = p_arch
 
+    # --- Extra LaTeX metric equations (matching paper style Equations 5-8) ---
+    metric_eqs = [
+        ("eq_recall", r"$\mathrm{Recall}@K(u) = \frac{|\mathrm{Top}_K(u) \cap G_u|}{|G_u|}, \qquad \mathrm{Precision}@K(u) = \frac{|\mathrm{Top}_K(u) \cap G_u|}{K}$", (7.6, 0.72), 14.0),
+        ("eq_ndcg", r"$\mathrm{NDCG}@K(u) = \frac{\mathrm{DCG}@K(u)}{\mathrm{IDCG}@K(u)}, \qquad \mathrm{DCG}@K(u) = \sum_{j=1}^{K} \frac{\mathbb{I}(i_j \in G_u)}{\log_2(j + 1)}$", (8.0, 0.80), 13.5),
+        ("eq_map", r"$\mathrm{AP}@K(u) = \frac{1}{\min(|G_u|, K)} \sum_{j=1}^{K} \mathrm{Precision}@j(u) \cdot \mathbb{I}(i_j \in G_u)$", (7.4, 0.76), 13.5),
+    ]
+    with plt.rc_context({"mathtext.fontset": "cm"}):
+        for key, tex, fsize, pts in metric_eqs:
+            fig, ax = plt.subplots(figsize=fsize)
+            fig.patch.set_alpha(0.0)
+            ax.set_facecolor("none")
+            ax.axis("off")
+            ax.text(0.5, 0.5, tex, ha="center", va="center", fontsize=pts, color="#111827")
+            plt.tight_layout(pad=0.04)
+            fp = ASSETS_DIR / f"{key}.png"
+            fig.savefig(fp, dpi=300, transparent=True)
+            plt.close(fig)
+            out[key] = fp
+
     return out
 
 
 # ---------------------------------------------------------------------------
-# 2. Word XML & Styling Helpers (Vietnamese Academic Format)
+# 2. Paper-Style Word XML Helpers (Matching Team10_Final_Report.pdf)
 # ---------------------------------------------------------------------------
-def set_cell_shading(cell, fill_hex: str) -> None:
-    shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
-    cell._tc.get_or_add_tcPr().append(shading)
-
-
-def set_cell_margins(cell, top=80, bottom=80, left=110, right=110) -> None:
+def set_cell_margins(cell, top=55, bottom=55, left=80, right=80) -> None:
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement("w:tcMar")
     for m, val in [("top", top), ("bottom", bottom), ("left", left), ("right", right)]:
@@ -132,32 +152,35 @@ def set_cell_margins(cell, top=80, bottom=80, left=110, right=110) -> None:
     tcPr.append(tcMar)
 
 
-def set_table_borders(table, color="CBD5E1", sz="4") -> None:
+def set_cell_shading(cell, fill_hex: str) -> None:
+    shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
+    cell._tc.get_or_add_tcPr().append(shading)
+
+
+def set_booktabs_borders(table) -> None:
+    """Classic Springer/LaTeX academic table: clean top/bottom/mid horizontal rules."""
     tblPr = table._tbl.tblPr
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
-        f'<w:top w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:bottom w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:insideH w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:left w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:right w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:insideV w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'<w:top w:val="single" w:sz="10" w:space="0" w:color="111827"/>'
+        f'<w:bottom w:val="single" w:sz="10" w:space="0" w:color="111827"/>'
+        f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="D1D5DB"/>'
+        f'<w:left w:val="none"/><w:right w:val="none"/><w:insideV w:val="none"/>'
         f'</w:tblBorders>'
     )
     tblPr.append(borders)
 
 
-def add_page_border_to_first_section(section) -> None:
-    """Add crisp academic double border ONLY on the cover page section."""
-    pgBorders = parse_xml(
-        f'<w:pgBorders {nsdecls("w")} w:offsetFrom="page">'
-        f'<w:top w:val="double" w:sz="12" w:space="24" w:color="1B365D"/>'
-        f'<w:left w:val="double" w:sz="12" w:space="24" w:color="1B365D"/>'
-        f'<w:bottom w:val="double" w:sz="12" w:space="24" w:color="1B365D"/>'
-        f'<w:right w:val="double" w:sz="12" w:space="24" w:color="1B365D"/>'
-        f'</w:pgBorders>'
-    )
-    section._sectPr.append(pgBorders)
+def set_header_bottom_rule(row) -> None:
+    for cell in row.cells:
+        tcPr = cell._tc.get_or_add_tcPr()
+        tcPr.append(
+            parse_xml(
+                f'<w:tcBorders {nsdecls("w")}>'
+                f'<w:bottom w:val="single" w:sz="8" w:space="0" w:color="111827"/>'
+                f'</w:tcBorders>'
+            )
+        )
 
 
 def add_page_number_field(run) -> None:
@@ -171,97 +194,82 @@ def add_page_number_field(run) -> None:
     run._r.append(fldChar3)
 
 
-def add_toc_field(doc: Document) -> None:
-    p = doc.add_paragraph()
-    run = p.add_run()
-    fldChar1 = parse_xml(r'<w:fldChar %s w:fldCharType="begin"/>' % nsdecls("w"))
-    instrText = parse_xml(r'<w:instrText %s xml:space="preserve"> TOC \o "1-3" \h \z \u </w:instrText>' % nsdecls("w"))
-    fldChar2 = parse_xml(r'<w:fldChar %s w:fldCharType="separate"/>' % nsdecls("w"))
-    fldChar3 = parse_xml(r'<w:fldChar %s w:fldCharType="end"/>' % nsdecls("w"))
-    run._r.append(fldChar1)
-    run._r.append(instrText)
-    run._r.append(fldChar2)
-    run._r.append(fldChar3)
-
-
-def add_body_p(doc: Document, text: str, bold_prefix: str = "", space_after: float = 6, indent: float = 0.0) -> None:
+def add_p(doc: Document, text: str, bold_prefix: str = "", indent: float = 0.6, space_after: float = 4.5, size: float = 11.5) -> None:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    p.paragraph_format.line_spacing = 1.35
+    p.paragraph_format.line_spacing = 1.25
     p.paragraph_format.space_after = Pt(space_after)
     if indent > 0:
         p.paragraph_format.first_line_indent = Cm(indent)
     if bold_prefix:
         r0 = p.add_run(bold_prefix)
-        r0.font.name = "Times New Roman"
-        r0.font.size = Pt(13)
+        r0.font.name = FONT
+        r0.font.size = Pt(size)
         r0.font.bold = True
-        r0.font.color.rgb = TEXT_DARK
+        r0.font.color.rgb = INK
     r = p.add_run(text)
-    r.font.name = "Times New Roman"
-    r.font.size = Pt(13)
-    r.font.color.rgb = TEXT_DARK
+    r.font.name = FONT
+    r.font.size = Pt(size)
+    r.font.color.rgb = INK
 
 
-def add_bullet(doc: Document, lead: str, text: str) -> None:
+def add_bullet(doc: Document, lead: str, text: str, size: float = 11.2) -> None:
     p = doc.add_paragraph(style="List Bullet")
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    p.paragraph_format.line_spacing = 1.3
-    p.paragraph_format.space_after = Pt(4)
+    p.paragraph_format.line_spacing = 1.22
+    p.paragraph_format.space_after = Pt(3)
     if lead:
         r0 = p.add_run(lead + " ")
-        r0.font.name = "Times New Roman"
-        r0.font.size = Pt(12.5)
+        r0.font.name = FONT
+        r0.font.size = Pt(size)
         r0.font.bold = True
-        r0.font.color.rgb = NAVY
+        r0.font.color.rgb = INK
     r = p.add_run(text)
-    r.font.name = "Times New Roman"
-    r.font.size = Pt(12.5)
-    r.font.color.rgb = TEXT_DARK
+    r.font.name = FONT
+    r.font.size = Pt(size)
+    r.font.color.rgb = INK
 
 
-def add_chapter(doc: Document, title: str, page_break: bool = True) -> None:
-    if page_break:
-        doc.add_page_break()
+def add_sec1(doc: Document, title: str) -> None:
+    """Paper-style Level-1 numbered section (e.g., `1  Giới Thiệu`), continuous flow."""
     h = doc.add_heading(title, level=1)
-    h.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    h.paragraph_format.space_before = Pt(4)
-    h.paragraph_format.space_after = Pt(10)
-    for run in h.runs:
-        run.font.name = "Times New Roman"
-        run.font.size = Pt(16)
-        run.font.bold = True
-        run.font.color.rgb = NAVY
-    # Bottom accent border under chapter heading
-    pBdr = parse_xml(f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="12" w:space="4" w:color="1B365D"/></w:pBdr>')
-    h._p.get_or_add_pPr().append(pBdr)
-
-
-def add_h2(doc: Document, title: str) -> None:
-    h = doc.add_heading(title, level=2)
-    h.paragraph_format.space_before = Pt(12)
+    h.paragraph_format.space_before = Pt(14)
     h.paragraph_format.space_after = Pt(6)
     h.paragraph_format.keep_with_next = True
-    for run in h.runs:
-        run.font.name = "Times New Roman"
-        run.font.size = Pt(14)
-        run.font.bold = True
-        run.font.color.rgb = NAVY
+    for r in h.runs:
+        r.font.name = FONT
+        r.font.size = Pt(14)
+        r.font.bold = True
+        r.font.color.rgb = INK
 
 
-def add_h3(doc: Document, title: str) -> None:
-    h = doc.add_heading(title, level=3)
-    h.paragraph_format.space_before = Pt(8)
+def add_sec2(doc: Document, title: str) -> None:
+    h = doc.add_heading(title, level=2)
+    h.paragraph_format.space_before = Pt(10)
     h.paragraph_format.space_after = Pt(4)
     h.paragraph_format.keep_with_next = True
-    for run in h.runs:
-        run.font.name = "Times New Roman"
-        run.font.size = Pt(13)
-        run.font.bold = True
-        run.font.color.rgb = ACCENT
+    for r in h.runs:
+        r.font.name = FONT
+        r.font.size = Pt(12.2)
+        r.font.bold = True
+        r.font.color.rgb = INK
 
 
-def add_figure(doc: Document, img_path: Path, caption: str, width_cm: float = 15.0) -> None:
+def add_sec3(doc: Document, title: str) -> None:
+    h = doc.add_heading(title, level=3)
+    h.paragraph_format.space_before = Pt(7)
+    h.paragraph_format.space_after = Pt(3)
+    h.paragraph_format.keep_with_next = True
+    for r in h.runs:
+        r.font.name = FONT
+        r.font.size = Pt(11.5)
+        r.font.bold = True
+        r.font.italic = True
+        r.font.color.rgb = INK
+
+
+def add_paper_figure(doc: Document, img_path: Path, fig_num: int, caption: str, width_cm: float = 14.5) -> None:
+    """Centered figure with paper-style caption `Hình X  Caption` below."""
     p_img = doc.add_paragraph()
     p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_img.paragraph_format.space_before = Pt(6)
@@ -270,826 +278,736 @@ def add_figure(doc: Document, img_path: Path, caption: str, width_cm: float = 15
     p_img.add_run().add_picture(str(img_path), width=Cm(width_cm))
 
     p_cap = doc.add_paragraph()
-    p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_cap.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_cap.paragraph_format.left_indent = Cm(0.4)
+    p_cap.paragraph_format.right_indent = Cm(0.4)
     p_cap.paragraph_format.space_after = Pt(8)
-    r = p_cap.add_run(caption)
-    r.font.name = "Times New Roman"
+    r1 = p_cap.add_run(f"Hình {fig_num}  ")
+    r1.font.name = FONT
+    r1.font.size = Pt(10)
+    r1.font.bold = True
+    r1.font.color.rgb = INK
+    r2 = p_cap.add_run(caption)
+    r2.font.name = FONT
+    r2.font.size = Pt(10)
+    r2.font.color.rgb = INK
+
+
+def add_paper_equation(doc: Document, img_path: Path, eq_num: int, width_cm: float = 10.5) -> None:
+    """Centered LaTeX formula with right-aligned equation number `(k)` using borderless 2-col table."""
+    tbl = doc.add_table(rows=1, cols=2)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    c0, c1 = tbl.rows[0].cells
+    c0.width = Cm(14.0)
+    c1.width = Cm(1.5)
+    c0.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+    c1.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+    p0 = c0.paragraphs[0]
+    p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p0.paragraph_format.space_before = Pt(2)
+    p0.paragraph_format.space_after = Pt(2)
+    p0.add_run().add_picture(str(img_path), width=Cm(width_cm))
+    p1 = c1.paragraphs[0]
+    p1.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    r = p1.add_run(f"({eq_num})")
+    r.font.name = FONT
     r.font.size = Pt(11)
-    r.font.italic = True
-    r.font.color.rgb = TEXT_MUTED
+    r.font.color.rgb = INK
+    doc.add_paragraph().paragraph_format.space_after = Pt(1)
 
 
-def add_formula_img(doc: Document, img_path: Path, label: str, width_cm: float = 11.5) -> None:
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(4)
-    p.paragraph_format.space_after = Pt(4)
-    p.add_run().add_picture(str(img_path), width=Cm(width_cm))
-    if label:
-        r = p.add_run(f"   {label}")
-        r.font.name = "Times New Roman"
-        r.font.size = Pt(11.5)
-        r.font.color.rgb = TEXT_MUTED
-
-
-def add_styled_table(
+def add_paper_table(
     doc: Document,
+    tbl_num: int,
     caption: str,
     headers: list[str],
     rows: list[list[str]],
     col_widths_cm: list[float] | None = None,
-    highlight_last_row: bool = False,
-    font_size: float = 10.5,
+    highlight_last: bool = False,
+    font_size: float = 9.5,
 ) -> None:
-    p_cap = doc.add_paragraph()
-    p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_cap.paragraph_format.space_before = Pt(6)
-    p_cap.paragraph_format.space_after = Pt(4)
-    p_cap.paragraph_format.keep_with_next = True
-    rc = p_cap.add_run(caption)
-    rc.font.name = "Times New Roman"
-    rc.font.size = Pt(11.5)
-    rc.font.bold = True
-    rc.font.italic = True
-    rc.font.color.rgb = NAVY
-
+    """Academic booktabs table with paper-style `Bảng X  Caption` placed below (matching PDF sample)."""
     table = doc.add_table(rows=1 + len(rows), cols=len(headers))
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(table)
+    set_booktabs_borders(table)
 
-    # Header row
-    hdr_row = table.rows[0]
-    trPr = hdr_row._tr.get_or_add_trPr()
+    hdr = table.rows[0]
+    trPr = hdr._tr.get_or_add_trPr()
     trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
     trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
-    for j, text in enumerate(headers):
-        cell = hdr_row.cells[j]
-        set_cell_shading(cell, "1B365D")
-        set_cell_margins(cell, top=90, bottom=90, left=90, right=90)
+    set_header_bottom_rule(hdr)
+    for j, htxt in enumerate(headers):
+        cell = hdr.cells[j]
+        set_cell_shading(cell, "F3F4F6")
+        set_cell_margins(cell, top=65, bottom=65, left=70, right=70)
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         p = cell.paragraphs[0]
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_after = Pt(0)
-        r = p.add_run(text)
-        r.font.name = "Times New Roman"
+        r = p.add_run(htxt)
+        r.font.name = FONT
         r.font.size = Pt(font_size)
         r.font.bold = True
-        r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        r.font.color.rgb = INK
 
-    # Data rows
-    for i, row_data in enumerate(rows):
+    for i, rdata in enumerate(rows):
         row = table.rows[i + 1]
         row._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
-        is_hl = highlight_last_row and (i == len(rows) - 1)
-        bg = "FCE7F0" if is_hl else ("F8FAFC" if i % 2 == 1 else "FFFFFF")
-        for j, val in enumerate(row_data):
+        is_hl = highlight_last and (i == len(rows) - 1)
+        for j, val in enumerate(rdata):
             cell = row.cells[j]
-            set_cell_shading(cell, bg)
-            set_cell_margins(cell, top=65, bottom=65, left=85, right=85)
+            if is_hl:
+                set_cell_shading(cell, "EFF6FF")
+            set_cell_margins(cell, top=50, bottom=50, left=70, right=70)
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
             p = cell.paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_after = Pt(0)
             p.paragraph_format.line_spacing = 1.15
             r = p.add_run(str(val))
-            r.font.name = "Times New Roman"
+            r.font.name = FONT
             r.font.size = Pt(font_size)
             r.font.bold = is_hl
-            r.font.color.rgb = ACCENT if is_hl else TEXT_DARK
+            r.font.color.rgb = INK
 
     if col_widths_cm:
         for row in table.rows:
             for j, w in enumerate(col_widths_cm):
                 row.cells[j].width = Cm(w)
 
-    p_sp = doc.add_paragraph()
-    p_sp.paragraph_format.space_after = Pt(4)
-
-
-def add_callout(doc: Document, title: str, body: str) -> None:
-    tbl = doc.add_table(rows=1, cols=1)
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    cell = tbl.cell(0, 0)
-    cell.width = Cm(16.0)
-    set_cell_shading(cell, "F1F5F9")
-    set_cell_margins(cell, top=110, bottom=110, left=160, right=140)
-    tcPr = cell._tc.get_or_add_tcPr()
-    tcPr.append(
-        parse_xml(
-            f'<w:tcBorders {nsdecls("w")}>'
-            f'<w:left w:val="single" w:sz="24" w:space="0" w:color="C81E4A"/>'
-            f'<w:top w:val="none"/><w:right w:val="none"/><w:bottom w:val="none"/>'
-            f'</w:tcBorders>'
-        )
-    )
-    p = cell.paragraphs[0]
-    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    p.paragraph_format.line_spacing = 1.3
-    p.paragraph_format.space_after = Pt(0)
-    r1 = p.add_run(title + ": ")
-    r1.font.name = "Times New Roman"
-    r1.font.size = Pt(12)
+    p_cap = doc.add_paragraph()
+    p_cap.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_cap.paragraph_format.left_indent = Cm(0.3)
+    p_cap.paragraph_format.space_before = Pt(3)
+    p_cap.paragraph_format.space_after = Pt(8)
+    r1 = p_cap.add_run(f"Bảng {tbl_num}  ")
+    r1.font.name = FONT
+    r1.font.size = Pt(10)
     r1.font.bold = True
-    r1.font.color.rgb = ACCENT
-    r2 = p.add_run(body)
-    r2.font.name = "Times New Roman"
-    r2.font.size = Pt(12)
-    r2.font.color.rgb = TEXT_DARK
-    doc.add_paragraph().paragraph_format.space_after = Pt(3)
+    r1.font.color.rgb = INK
+    r2 = p_cap.add_run(caption)
+    r2.font.name = FONT
+    r2.font.size = Pt(10)
+    r2.font.color.rgb = INK
 
 
 # ---------------------------------------------------------------------------
-# 3. Assemble Full Academic Report (7 Chapters + References)
+# 3. Assemble Complete Scientific Paper DOCX (Matching Team10_Final_Report.pdf)
 # ---------------------------------------------------------------------------
-def build_report() -> Path:
-    diagrams = build_report_diagrams()
+def build_paper_report() -> Path:
+    figs = build_paper_figures()
 
     doc = Document()
     normal = doc.styles["Normal"]
-    normal.font.name = "Times New Roman"
-    normal.font.size = Pt(13)
-    normal.font.color.rgb = TEXT_DARK
+    normal.font.name = FONT
+    normal.font.size = Pt(11.5)
+    normal.font.color.rgb = INK
 
-    # Section 1: Cover Page (A4 with double border)
-    sec_cover = doc.sections[0]
-    sec_cover.page_width = Cm(21.0)
-    sec_cover.page_height = Cm(29.7)
-    sec_cover.top_margin = Cm(2.2)
-    sec_cover.bottom_margin = Cm(2.2)
-    sec_cover.left_margin = Cm(2.5)
-    sec_cover.right_margin = Cm(2.5)
-    add_page_border_to_first_section(sec_cover)
+    sec = doc.sections[0]
+    sec.page_width = Cm(21.0)
+    sec.page_height = Cm(29.7)
+    sec.top_margin = Cm(2.2)
+    sec.bottom_margin = Cm(2.2)
+    sec.left_margin = Cm(2.7)
+    sec.right_margin = Cm(2.7)
+    sec.different_first_page_header_footer = True
 
-    def cover_line(text: str, size: float, bold: bool = False, color: RGBColor = NAVY, space_after: float = 4):
-        p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.space_after = Pt(space_after)
-        r = p.add_run(text)
-        r.font.name = "Times New Roman"
-        r.font.size = Pt(size)
-        r.font.bold = bold
-        r.font.color.rgb = color
-        return p
+    # Page 1 header (exact style of Team10_Final_Report.pdf: centered course title)
+    p_fh = sec.first_page_header.paragraphs[0]
+    p_fh.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    rfh = p_fh.add_run("DS300 - Recommendation System")
+    rfh.font.name = FONT
+    rfh.font.size = Pt(10.5)
+    rfh.font.color.rgb = INK
 
-    # Header university lines + UIT Logo right at the top
-    cover_line("ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH", 13.5, bold=True, color=NAVY, space_after=2)
-    cover_line("TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN", 14, bold=True, color=NAVY, space_after=2)
-    cover_line("KHOA KHOA HỌC VÀ KỸ THUẬT THÔNG TIN", 12.5, bold=True, color=TEXT_MUTED, space_after=16)
+    p_ff = sec.first_page_footer.paragraphs[0]
+    p_ff.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    rff = p_ff.add_run("1")
+    rff.font.name = FONT
+    rff.font.size = Pt(10)
+    rff.font.color.rgb = INK
 
-    # UIT Logo (User's attached image)
+    # Subsequent pages header (course title + italic running paper title + page number)
+    p_hdr = sec.header.paragraphs[0]
+    p_hdr.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    rh1 = p_hdr.add_run("DS300 - Recommendation System\n")
+    rh1.font.name = FONT
+    rh1.font.size = Pt(10)
+    rh1.font.color.rgb = INK
+    rh2 = p_hdr.add_run("Hệ Thống Khuyến Nghị Giỏ Hàng Tiếp Theo Cho Sản Phẩm Em Bé   |   Trang ")
+    rh2.font.name = FONT
+    rh2.font.size = Pt(9.5)
+    rh2.font.italic = True
+    rh2.font.color.rgb = MUTED
+    rh_pg = p_hdr.add_run()
+    rh_pg.font.name = FONT
+    rh_pg.font.size = Pt(9.5)
+    rh_pg.font.color.rgb = INK
+    add_page_number_field(rh_pg)
+
+    # =========================================================================
+    # PAGE 1: PAPER HEADER BLOCK (UIT Logo + Title + Authors + Abstract + Keywords)
+    # =========================================================================
     p_logo = doc.add_paragraph()
     p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_logo.paragraph_format.space_after = Pt(22)
-    p_logo.add_run().add_picture(str(LOGO_PATH), width=Cm(4.2))
+    p_logo.paragraph_format.space_before = Pt(4)
+    p_logo.paragraph_format.space_after = Pt(10)
+    p_logo.add_run().add_picture(str(LOGO_PATH), width=Cm(2.6))
 
-    cover_line("BÁO CÁO ĐỒ ÁN MÔN HỌC", 18, bold=True, color=NAVY, space_after=4)
-    cover_line("MÔN HỌC: HỆ KHUYẾN NGHỊ (DS300)", 14, bold=True, color=ACCENT, space_after=24)
+    # Main Paper Title (centered, clean, ZERO "Con Cưng")
+    p_title = doc.add_paragraph()
+    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_title.paragraph_format.space_after = Pt(4)
+    rt = p_title.add_run("Hệ Thống Khuyến Nghị Giỏ Hàng Tiếp Theo\nCho Sản Phẩm Em Bé")
+    rt.font.name = FONT
+    rt.font.size = Pt(18)
+    rt.font.bold = True
+    rt.font.color.rgb = INK
 
-    # Title box on cover
-    t_box = doc.add_table(rows=1, cols=1)
-    t_box.alignment = WD_TABLE_ALIGNMENT.CENTER
-    c_box = t_box.cell(0, 0)
-    c_box.width = Cm(15.2)
-    set_cell_shading(c_box, "F8FAFC")
-    set_cell_margins(c_box, top=180, bottom=180, left=180, right=180)
-    set_table_borders(t_box, color="1B365D", sz="8")
-    p_t = c_box.paragraphs[0]
-    p_t.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_t.paragraph_format.line_spacing = 1.3
-    rt1 = p_t.add_run("XÂY DỰNG HỆ THỐNG GỢI Ý GIỎ HÀNG TIẾP THEO\nCHO CHUỖI BÁN LẺ MẸ & BÉ CON CƯNG\n")
-    rt1.font.name = "Times New Roman"
-    rt1.font.size = Pt(17)
-    rt1.font.bold = True
-    rt1.font.color.rgb = NAVY
-    rt2 = p_t.add_run("Kiến trúc Hai tầng kết hợp Mô hình M²-gp²t, Đa nguồn Ứng viên,\nLightGBM LambdaRank và Vòng đời MLOps Tự cải tiến")
-    rt2.font.name = "Times New Roman"
-    rt2.font.size = Pt(12.5)
-    rt2.font.italic = True
-    rt2.font.color.rgb = ACCENT
+    p_sub = doc.add_paragraph()
+    p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_sub.paragraph_format.space_after = Pt(14)
+    rs = p_sub.add_run("Kiến trúc Hai tầng kết hợp Mô hình M²-gp²t, Đa nguồn Ứng viên và LightGBM LambdaRank")
+    rs.font.name = FONT
+    rs.font.size = Pt(11.5)
+    rs.font.italic = True
+    rs.font.color.rgb = MUTED
 
-    doc.add_paragraph().paragraph_format.space_after = Pt(28)
+    # Advisor & Student block — cleanly formatted on single lines (NEVER wraps!)
+    p_adv = doc.add_paragraph()
+    p_adv.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_adv.paragraph_format.space_after = Pt(2)
+    r_adv1 = p_adv.add_run("Giảng viên hướng dẫn: ")
+    r_adv1.font.name = FONT
+    r_adv1.font.size = Pt(12.5)
+    r_adv1.font.bold = True
+    r_adv2 = p_adv.add_run("Huỳnh Văn Tín")
+    r_adv2.font.name = FONT
+    r_adv2.font.size = Pt(12.5)
+    r_adv2.font.bold = True
+    r_adv2.font.color.rgb = NAVY
+    r_sup1 = p_adv.add_run("1,2")
+    r_sup1.font.name = FONT
+    r_sup1.font.size = Pt(8.5)
+    r_sup1.font.superscript = True
 
-    # Info block (Advisor above and larger than Student, cleanly aligned)
-    info_tbl = doc.add_table(rows=3, cols=2)
-    info_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    info_rows = [
-        ("GIẢNG VIÊN HƯỚNG DẪN:", "Huỳnh Văn Tín", 14, True),
-        ("SINH VIÊN THỰC HIỆN:", "Phan Vũ Anh Tuấn", 13, False),
-        ("MÃ SỐ SINH VIÊN:", "23521727", 13, False),
-    ]
-    for i, (k, v, sz, is_b) in enumerate(info_rows):
-        c0, c1 = info_tbl.rows[i].cells
-        c0.width = Cm(6.5)
-        c1.width = Cm(6.5)
-        set_cell_margins(c0, top=70, bottom=70, left=80, right=80)
-        set_cell_margins(c1, top=70, bottom=70, left=80, right=80)
-        p0 = c0.paragraphs[0]
-        p0.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        r0 = p0.add_run(k)
-        r0.font.name = "Times New Roman"
-        r0.font.size = Pt(sz)
-        r0.font.bold = True
-        r0.font.color.rgb = NAVY
-        p1 = c1.paragraphs[0]
-        p1.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        r1 = p1.add_run(v)
-        r1.font.name = "Times New Roman"
-        r1.font.size = Pt(sz)
-        r1.font.bold = is_b
-        r1.font.color.rgb = ACCENT if is_b else TEXT_DARK
+    p_stu = doc.add_paragraph()
+    p_stu.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_stu.paragraph_format.space_after = Pt(8)
+    r_stu1 = p_stu.add_run("Sinh viên thực hiện: ")
+    r_stu1.font.name = FONT
+    r_stu1.font.size = Pt(11.5)
+    r_stu2 = p_stu.add_run("Phan Vũ Anh Tuấn")
+    r_stu2.font.name = FONT
+    r_stu2.font.size = Pt(11.5)
+    r_stu2.font.bold = True
+    r_sup2 = p_stu.add_run("1,2*")
+    r_sup2.font.name = FONT
+    r_sup2.font.size = Pt(8.5)
+    r_sup2.font.superscript = True
+    r_mssv = p_stu.add_run(" (MSSV: 23521727)")
+    r_mssv.font.name = FONT
+    r_mssv.font.size = Pt(11.5)
 
-    doc.add_paragraph().paragraph_format.space_after = Pt(46)
-    cover_line("Thành phố Hồ Chí Minh, năm 2026", 12.5, bold=True, color=NAVY, space_after=0)
+    # Affiliations & Emails (exact Springer style of Team10_Final_Report.pdf)
+    p_aff = doc.add_paragraph()
+    p_aff.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_aff.paragraph_format.line_spacing = 1.2
+    p_aff.paragraph_format.space_after = Pt(6)
+    for num, line in [
+        ("1", "Khoa Khoa Học & Kỹ Thuật Thông Tin, Trường Đại Học Công Nghệ Thông Tin, TP.HCM, Việt Nam.\n"),
+        ("2", "Đại Học Quốc Gia TP.HCM, Việt Nam."),
+    ]:
+        rsup = p_aff.add_run(num)
+        rsup.font.name = FONT
+        rsup.font.size = Pt(8)
+        rsup.font.superscript = True
+        rline = p_aff.add_run(line)
+        rline.font.name = FONT
+        rline.font.size = Pt(10.5)
+        rline.font.color.rgb = INK
 
-    # Section 2: Main Body (Standard UIT Margins: Left 3.0cm, Right 2.0cm, Top/Bottom 2.5cm, NO page border)
-    sec_body = doc.add_section()
-    sec_body.page_width = Cm(21.0)
-    sec_body.page_height = Cm(29.7)
-    sec_body.left_margin = Cm(3.0)
-    sec_body.right_margin = Cm(2.0)
-    sec_body.top_margin = Cm(2.5)
-    sec_body.bottom_margin = Cm(2.5)
-    sec_body.header.is_linked_to_previous = False
-    sec_body.footer.is_linked_to_previous = False
+    p_em = doc.add_paragraph()
+    p_em.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_em.paragraph_format.space_after = Pt(16)
+    for txt, col in [
+        ("*Corresponding author. E-mail: ", INK),
+        ("23521727@gm.uit.edu.vn", LINK_BLUE),
+        (";\nContributing author: ", INK),
+        ("tinhv@uit.edu.vn", LINK_BLUE),
+        (";", INK),
+    ]:
+        re = p_em.add_run(txt)
+        re.font.name = FONT
+        re.font.size = Pt(10)
+        re.font.color.rgb = col
 
-    # Running Header & Page Number Footer
-    p_hdr = sec_body.header.paragraphs[0]
-    p_hdr.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    rh = p_hdr.add_run("DS300 — Hệ thống Gợi ý Giỏ hàng Tiếp theo Con Cưng (Two-Stage M² + LightGBM)")
-    rh.font.name = "Times New Roman"
-    rh.font.size = Pt(10)
-    rh.font.italic = True
-    rh.font.color.rgb = TEXT_MUTED
+    # Abstract block (centered bold heading + indented justified body matching PDF sample)
+    p_abs_h = doc.add_paragraph()
+    p_abs_h.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_abs_h.paragraph_format.space_after = Pt(6)
+    r_ah = p_abs_h.add_run("Tóm tắt nội dung")
+    r_ah.font.name = FONT
+    r_ah.font.size = Pt(11.5)
+    r_ah.font.bold = True
 
-    p_ftr = sec_body.footer.paragraphs[0]
-    p_ftr.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    rf1 = p_ftr.add_run("Trang ")
-    rf1.font.name = "Times New Roman"
-    rf1.font.size = Pt(10.5)
-    rf1.font.color.rgb = TEXT_MUTED
-    rf_num = p_ftr.add_run()
-    rf_num.font.name = "Times New Roman"
-    rf_num.font.size = Pt(10.5)
-    rf_num.font.color.rgb = NAVY
-    add_page_number_field(rf_num)
+    p_abs = doc.add_paragraph()
+    p_abs.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p_abs.paragraph_format.left_indent = Cm(0.9)
+    p_abs.paragraph_format.right_indent = Cm(0.9)
+    p_abs.paragraph_format.line_spacing = 1.22
+    p_abs.paragraph_format.space_after = Pt(8)
+    r_ab = p_abs.add_run(
+        "Trong lĩnh vực bán lẻ sản phẩm cho em bé, hành vi mua sắm của phụ huynh mang tính đặc thù cao: "
+        "vừa diễn ra theo chu kỳ mua lặp lại đều đặn đối với các mặt hàng thiết yếu (tã bỉm, sữa bột, khăn ướt), "
+        "vừa liên tục dịch chuyển sang các sản phẩm mới khi trẻ lớn lên theo từng tháng tuổi (lên kích cỡ tã, đổi số sữa, "
+        "bắt đầu ăn dặm). Để hỗ trợ người dùng nhanh chóng tìm thấy những sản phẩm phù hợp nhất cho lần mua kế tiếp "
+        "giữa hàng chục nghìn mặt hàng, trong báo cáo này chúng tôi xây dựng một Hệ thống Khuyến nghị Giỏ hàng Tiếp theo "
+        "(Next-Basket Recommendation) theo kiến trúc Hai tầng trên bộ dữ liệu giao dịch bán lẻ sản phẩm cho em bé quy mô lớn "
+        "(38,492,976 giao dịch sạch trong 13 tháng, 2,569,978 khách hàng và 27,332 sản phẩm). Ở Tầng 1, chúng tôi cài đặt "
+        "mô hình M²-gp²t tối ưu trên ma trận thưa GPU (tăng tốc 7.5 lần) kết hợp với 3 nguồn bổ trợ gồm Implicit ALS, "
+        "Item-CF 180 ngày và Popularity Toàn quốc/Địa phương nhằm mở rộng độ bao phủ lên 48.32% trên tập kiểm tra. "
+        "Ở Tầng 2, hệ thống trích xuất 44 đặc trưng chuyên biệt (tín hiệu đa nguồn, chu kỳ mua lại, sở thích thương hiệu/danh mục, "
+        "nhân khẩu học cho khách hàng mới và xu hướng gần đây) để huấn luyện mô hình học xếp hạng LightGBM LambdaRank. "
+        "Kết quả đánh giá trên 100% tập kiểm tra độc lập tháng 02/2025 (644,970 khách hàng) với 9 phương pháp đối chiếu và "
+        "nghiên cứu cắt bỏ (Ablation Study) cho thấy hệ thống đề xuất đạt Recall@10 = 29.63% (Recall@12 = 30.99%), "
+        "NDCG@10 = 28.10% và MAP@10 = 21.45%; riêng nhóm khách hàng cũ đạt 36.17% Recall@10 (trúng hơn 1/3 giỏ hàng) "
+        "và khách hàng mới Cold-start đạt 4.96% (vượt +66.7% so với Baseline v1 và +54.2% so với Popularity 30 ngày). "
+        "Hệ thống đề xuất vượt +11.56% Recall@10 so với chỉ dùng bài báo gốc M² và +16.95% so với chỉ dùng LightGBM không có M². "
+        "Ngoài ra, báo cáo hoàn thiện ứng dụng Demo Offline Batch Serving (< 10ms) và vòng đời MLOps tự cải tiến."
+    )
+    r_ab.font.name = FONT
+    r_ab.font.size = Pt(10.5)
+
+    p_kw = doc.add_paragraph()
+    p_kw.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p_kw.paragraph_format.left_indent = Cm(0.9)
+    p_kw.paragraph_format.right_indent = Cm(0.9)
+    p_kw.paragraph_format.space_after = Pt(12)
+    rk1 = p_kw.add_run("Keywords: ")
+    rk1.font.name = FONT
+    rk1.font.size = Pt(10.5)
+    rk1.font.bold = True
+    rk2 = p_kw.add_run(
+        "Next-Basket Recommendation, Baby Products Dataset, Two-Stage Recommender System, "
+        "M²-gp²t, LightGBM LambdaRank, Implicit ALS, Item-CF, Cold-start, Ablation Study, MLOps."
+    )
+    rk2.font.name = FONT
+    rk2.font.size = Pt(10.5)
+
+    # Start Section 1 cleanly on Page 2 (just like Team10_Final_Report.pdf!)
+    doc.add_page_break()
 
     # =========================================================================
-    # TÓM TẮT (ABSTRACT) & MỤC LỤC
+    # SECTION 1: GIỚI THIỆU
     # =========================================================================
-    add_chapter(doc, "TÓM TẮT ĐỒ ÁN", page_break=False)
-    add_body_p(
+    add_sec1(doc, "1  Giới Thiệu")
+    add_p(
         doc,
-        "Trong ngành bán lẻ sản phẩm Mẹ & Bé, hành vi tiêu dùng có tính đặc thù cao: khách hàng vừa mua lặp lại theo chu kỳ ổn định (tã, sữa bột, khăn ướt) vừa liên tục chuyển đổi sang sản phẩm mới theo từng giai đoạn phát triển của trẻ nhỏ (lên kích cỡ tã, đổi số sữa, chuyển sang đồ ăn dặm). Đồ án này xây dựng và đánh giá một Hệ thống Gợi ý Giỏ hàng Tiếp theo (Next-Basket Recommendation — NBR) hoàn chỉnh trên tập dữ liệu giao dịch thực tế quy mô lớn của chuỗi bán lẻ Con Cưng gồm 38,492,976 dòng giao dịch sạch (13 tháng, từ 01/2024 đến 01/2025), 2,569,978 khách hàng phát sinh giao dịch (trong 4,573,964 hồ sơ khách hàng) và 27,332 sản phẩm.",
-        indent=0.8,
+        "Hệ thống Khuyến nghị (Recommender System) là một lĩnh vực trọng tâm của Học máy (Machine Learning), đóng vai trò cầu nối giúp người dùng khám phá nhanh các sản phẩm phù hợp giữa kho dữ liệu ngày càng lớn của thương mại điện tử và bán lẻ hiện đại. Trong đó, bài toán Khuyến nghị Giỏ hàng Tiếp theo (Next-Basket Recommendation — NBR) đặt ra yêu cầu dự đoán tập hợp nhiều sản phẩm mà khách hàng sẽ mua trong kỳ giao dịch kế tiếp dựa trên chuỗi giỏ hàng lịch sử theo thời gian.",
     )
-    add_body_p(
+    add_p(
         doc,
-        "Hệ thống được thiết kế theo kiến trúc Hai tầng (Two-Stage Recommendation Architecture) nhằm giải quyết đồng thời ba bài toán thách thức: (1) quy mô dữ liệu lớn gây nghẽn bộ nhớ và thời gian huấn luyện, (2) sự mất cân bằng nhãn nghiêm trọng (>98% nhãn âm), và (3) tỷ lệ khách hàng mới (Cold-start) chiếm tới ~21%. Ở Tầng 1 (Candidate Generation), đồ án cài đặt tối ưu mô hình M²-gp²t (Peng et al., IEEE TKDE) bằng phép toán ma trận thưa trên GPU (tăng tốc 7.5 lần so với cài đặt dày), đồng thời mở rộng phễu lọc sang 4 nguồn bổ trợ gồm M² Top-80, Implicit ALS Top-30, Item-CF 180 ngày Top-30 và Popularity Toàn quốc/Địa phương 30 ngày — giúp nâng trần bao phủ (Pool Recall) trên tập Test lên 48.32% (Warm 57.67%, Cold 13.09%). Ở Tầng 2 (Re-ranking), hệ thống trích xuất 44 đặc trưng chuyên biệt thuộc 5 nhóm (tín hiệu 4 nguồn Stage 1, chu kỳ mua lặp lại User×Item, sở thích Brand/Category cho món mới, hồ sơ chi tiêu cùng 5 trường nhân khẩu học sạch 100% cho Cold-start, và xu hướng sản phẩm 7 ngày/30 ngày), kết hợp mô hình học xếp hạng LightGBM LambdaRank được huấn luyện lại (Final Retrain) trên dữ liệu gộp Train + Validation.",
-        indent=0.8,
+        "Đối với ngành hàng bán lẻ sản phẩm cho em bé (sữa bột, sữa nước, tã bỉm, khăn ướt, thực phẩm ăn dặm, bình sữa và đồ dùng chăm sóc trẻ nhỏ), bài toán NBR mang hai đặc trưng hành vi song hành rõ rệt. Thứ nhất là tính mua lặp lại theo chu kỳ tiêu hao (Periodic Repurchase): phụ huynh thường mua lặp lại đúng một thương hiệu sữa hoặc dòng tã quen thuộc theo nhịp định kỳ 15–30 ngày/lần (chiếm khoảng 27.5%–28.5% tổng lượt mua hàng tháng). Thứ hai là tính chuyển đổi theo vòng đời phát triển của trẻ (Exploration & Life-stage Transition): trẻ sơ sinh lớn lên rất nhanh nên giỏ hàng liên tục chuyển dịch sang sản phẩm mới (tăng kích cỡ tã từ S lên M/L, đổi số sữa công thức, chuyển sang giai đoạn ăn dặm).",
     )
-    add_body_p(
+    add_p(
         doc,
-        "Đánh giá nghiêm ngặt không rò rỉ tương lai trên 100% tập Ground Truth độc lập tháng 02/2025 (644,970 khách hàng) với 9 phương pháp đối chiếu và nghiên cứu cắt bỏ (Ablation Study) cho thấy hệ thống đề xuất Two-Stage v2 FULL đạt kết quả cao nhất ở toàn bộ thước đo: Recall@10 = 29.63% (Recall@12 = 30.99%), NDCG@10 = 28.10% và MAP@10 = 21.45%. Trên nhóm khách hàng cũ (Warm), hệ thống đoán trúng 36.17% giỏ hàng (trung bình ~1.20 sản phẩm mua thật trong Top-10 giữa 27,332 sản phẩm); trên nhóm khách hàng mới (Cold-start), Recall@10 đạt 4.96% (tăng +66.7% so với Baseline v1 và +54.2% so với Popularity 30 ngày). Kết quả Ablation Study chứng minh rõ giá trị cộng hưởng của sự kết hợp: vượt +11.56% Recall@10 so với chỉ dùng bài báo gốc M² và vượt +16.95% so với chỉ dùng LightGBM không có M². Bên cạnh mô hình lõi, đồ án hoàn thiện ứng dụng Demo Offline Batch Serving trên SQLite (14.5 MB, phản hồi < 10ms, 0% tải GPU) và module vòng đời MLOps tự cải tiến (src/mlops_lifecycle.py) gồm giám sát Drift, cổng duyệt Champion-vs-Challenger, quản lý phiên bản registry.json và Rollback.",
-        indent=0.8,
+        "Tuy nhiên, việc xây dựng một hệ thống khuyến nghị thực tế trên tập dữ liệu giao dịch sản phẩm cho em bé quy mô lớn phải đối mặt đồng thời với ba thách thức kỹ thuật nghiêm trọng: (1) Quy mô dữ liệu lớn (38.49 triệu dòng giao dịch, 2.57 triệu khách hàng, 27,332 sản phẩm) khiến các phép toán ma trận dày dễ gây tràn bộ nhớ (~270 GB RAM); (2) Mất cân bằng nhãn cực nặng do mỗi khách hàng chỉ mua trung bình ~4.1 sản phẩm mỗi tháng trong 27,332 mã hàng (>98% nhãn âm ngay cả trong tập ứng viên); và (3) Tỷ lệ khách hàng mới hoàn toàn (User Cold-start) chiếm tới ~21% mỗi tháng khiến các thuật toán lọc cộng tác thuần túy không có lịch sử giao dịch để suy luận.",
     )
-    add_body_p(
+    add_p(
         doc,
-        "Next-Basket Recommendation, Hệ khuyến nghị Hai tầng, M²-gp²t, LightGBM LambdaRank, Implicit ALS, Item-CF, Cold-start, Ablation Study, Batch Serving, MLOps.",
-        bold_prefix="Từ khóa: ",
-        space_after=12,
+        "Trong báo cáo này, chúng tôi trình bày thiết kế và đánh giá một Hệ thống Khuyến nghị Hai tầng (Two-Stage) kết hợp sức mạnh dự đoán giỏ hàng của mô hình M²-gp²t với đa nguồn ứng viên bổ trợ và bộ tái xếp hạng LightGBM LambdaRank. Trước tiên, Phần 2 tóm lược các công trình liên quan. Tiếp theo, Phần 3 trình bày chi tiết bộ dữ liệu sản phẩm cho em bé, quy trình tiền xử lý kiểm chứng 6 tiêu chí toàn vẹn và chiến lược phân chia theo thời gian. Hướng tiếp cận Hai tầng, công thức toán học và 44 đặc trưng được mô tả sâu ở Phần 4. Trong Phần 5, chúng tôi báo cáo kết quả thực nghiệm toàn diện 9 phương pháp, Ablation Study, phân tích đặc trưng, trường hợp thực tế, ứng dụng Demo Batch Serving và vòng đời MLOps. Cuối cùng, Phần 6 nêu kết luận và hướng phát triển tương lai.",
     )
-
-    add_h2(doc, "MỤC LỤC")
-    add_body_p(doc, "(Trong Microsoft Word: nhấn chuột phải vào dòng dưới → chọn 'Update Field' để cập nhật số trang tự động.)", space_after=4)
-    add_toc_field(doc)
 
     # =========================================================================
-    # CHƯƠNG 1: TỔNG QUAN VÀ ĐẶT VẤN ĐỀ
+    # SECTION 2: CÔNG TRÌNH LIÊN QUAN
     # =========================================================================
-    add_chapter(doc, "CHƯƠNG 1. TỔNG QUAN VÀ ĐẶT VẤN ĐỀ")
-
-    add_h2(doc, "1.1. Bối cảnh thực tiễn tại chuỗi bán lẻ Mẹ & Bé Con Cưng")
-    add_body_p(
+    add_sec1(doc, "2  Công Trình Liên Quan")
+    add_p(
         doc,
-        "Con Cưng là hệ thống chuỗi bán lẻ sản phẩm Mẹ & Bé hàng đầu tại Việt Nam với hàng trăm cửa hàng vật lý kết hợp kênh thương mại điện tử (ứng dụng di động và website), phục vụ hàng triệu phụ huynh trên cả 63 tỉnh thành với danh mục hơn 27,000 mã sản phẩm (SKU) thuộc các ngành hàng thiết yếu như sữa bột, sữa nước, tã bỉm, khăn ướt, thực phẩm ăn dặm, bình sữa, đồ dùng chăm sóc và thời trang trẻ em.",
-        indent=0.8,
+        "Các nghiên cứu về hệ thống khuyến nghị hiện đại cho bán lẻ được phân chia theo nhiều trường phái bổ trợ lẫn nhau:",
     )
-    add_body_p(
+    add_bullet(
         doc,
-        "So với các sàn thương mại điện tử tổng hợp (như Shopee hay Tiki) hay dịch vụ giải trí (như Netflix, Spotify), bài toán khuyến nghị tại Con Cưng sở hữu hai đặc trưng hành vi rất riêng biệt diễn ra song song:",
-        indent=0.8,
+        "Lọc cộng tác (Collaborative Filtering — CF) [4, 6]:",
+        "Khai thác tín hiệu tương tác lịch sử giữa người dùng và sản phẩm. Nhóm dựa trên bộ nhớ (Item-based CF) tính độ tương đồng Cosine giữa các sản phẩm thường xuất hiện chung trong giỏ hàng; nhóm dựa trên mô hình (Implicit ALS [4]) phân rã ma trận phản hồi ẩn với trọng số tin cậy c_{ui} = 1 + α·r_{ui} để học không gian đặc trưng ẩn của người dùng và sản phẩm, mạnh trong việc khám phá sản phẩm mới.",
     )
-    add_bullet(doc, "Hành vi mua lặp lại theo chu kỳ tiêu hao (Periodic Repurchase):", "Các sản phẩm thiết yếu như tã, sữa, khăn ướt được phụ huynh mua lặp lại đều đặn theo chu kỳ (thường 15–30 ngày/lần). Thống kê trên tập dữ liệu thực tế cho thấy tỷ lệ sản phẩm mua lặp lại chiếm khoảng 27.5% – 28.5% tổng số lượt mua mỗi tháng. Nếu hệ thống nắm bắt được nhịp tiêu thụ và thời điểm sắp hết hàng của từng khách hàng, độ chính xác gợi ý sẽ tăng rất mạnh.")
-    add_bullet(doc, "Hành vi khám phá và chuyển đổi vòng đời (Exploration & Life-stage Transition):", "Hơn 70% sản phẩm trong giỏ hàng mỗi tháng là những mã sản phẩm khách chưa mua trong kỳ gần nhất, xuất phát từ việc trẻ nhỏ lớn lên rất nhanh (chuyển từ tã size S sang M/L, đổi sữa số 1 sang số 2, bắt đầu giai đoạn ăn dặm) hoặc nhu cầu mua kèm sản phẩm phụ trợ. Một hệ thống chỉ lặp lại lịch sử cũ sẽ bỏ lỡ hoàn toàn phân khúc sản phẩm mới này.")
-
-    add_h2(doc, "1.2. Phát biểu bài toán Next-Basket Recommendation (NBR)")
-    add_body_p(
+    add_bullet(
         doc,
-        "Gọi U là tập hợp khách hàng và I là tập hợp sản phẩm (|I| = 27,332). Với mỗi khách hàng u ∈ U, lịch sử mua sắm trước thời điểm cắt T được biểu diễn dưới dạng một chuỗi các giỏ hàng sắp xếp theo trình tự thời gian: S_u = (B_{u,1}, B_{u,2}, ..., B_{u,T_u}), trong đó mỗi giỏ hàng B_{u,t} ⊆ I là tập hợp các sản phẩm khách hàng u đã mua trong cùng một ngày giao dịch t.",
-        indent=0.8,
+        "Khuyến nghị Giỏ hàng Tiếp theo (Next-Basket Recommendation — NBR) [1, 7]:",
+        "Khác với bài toán gợi ý đơn lẻ, NBR dự đoán đồng thời một tập hợp sản phẩm. Nghiên cứu nổi bật của Peng và cộng sự [1] đề xuất mô hình M²-gp²t (IEEE TKDE), chứng minh rằng trong bán lẻ thực tế, việc kết hợp trực tiếp tần suất mua lặp lại cá nhân (General Preference) với mạng mã hóa–giải mã học chuyển đổi giỏ hàng theo suy giảm thời gian (Transition Pattern) thông qua trọng số cá nhân hóa α_u vừa vượt trội về độ chính xác vừa nhẹ và dễ hội tụ hơn nhiều so với các mạng hồi quy RNN phức tạp.",
     )
-    add_body_p(
+    add_bullet(
         doc,
-        "Bài toán Gợi ý Giỏ hàng Tiếp theo (Next-Basket Recommendation) yêu cầu học một hàm chấm điểm f(u, i | S_u, X_u, X_i) nhằm dự đoán tập hợp Top-K sản phẩm (trong đồ án tập trung vào K = 10 và K = 12) có xác suất xuất hiện cao nhất trong giỏ hàng thực tế của khách hàng u ở tháng kế tiếp B_{u, T+1}, dựa trên chuỗi giỏ hàng quá khứ S_u, thông tin hồ sơ khách hàng X_u và siêu dữ liệu sản phẩm X_i.",
-        indent=0.8,
+        "Kiến trúc Hai tầng (Two-Stage Architecture) & Học xếp hạng (Learning-to-Rank) [2, 3, 5]:",
+        "Được phổ biến rộng rãi bởi Covington và cộng sự [5] (YouTube DNN), kiến trúc Hai tầng tách bài toán thành Tầng 1 lọc nhanh tập ứng viên giàu Recall từ nhiều nguồn độc lập, và Tầng 2 sử dụng mô hình cây tăng cường độ dốc LightGBM [2] với mục tiêu học xếp hạng LambdaRank [3] tối ưu trực tiếp thước đo NDCG@K trên từng nhóm người dùng. Cách tiếp cận này cho phép tích hợp linh hoạt cả tín hiệu lọc cộng tác lẫn đặc trưng chu kỳ, nhân khẩu học và ngữ cảnh bán lẻ.",
     )
-
-    add_h2(doc, "1.3. Ba thách thức kỹ thuật cốt lõi")
-    add_bullet(doc, "Thách thức 1 — Quy mô dữ liệu lớn và giới hạn bộ nhớ (Scalability & Memory Bottleneck):", "Dữ liệu sạch gồm 38.49 triệu dòng giao dịch và 2.57 triệu khách hàng. Nếu biểu diễn ma trận tương tác User × Item dạng dày (2.57M × 27,332 × 4 byte), dung lượng bộ nhớ sẽ lên tới ~270 GB RAM — vượt xa khả năng của các máy chủ phổ thông và Google Colab. Ngay cả sau khi lọc ứng viên Stage 1 (~107 ứng viên/khách), tập dữ liệu đánh giá vẫn lên tới ~70 triệu dòng × 44 cột đặc trưng.")
-    add_bullet(doc, "Thách thức 2 — Mất cân bằng nhãn cực nặng (Extreme Class Imbalance):", "Trung bình mỗi khách hàng chỉ mua ~4.1 sản phẩm mỗi tháng trong tổng số 27,332 sản phẩm (mật độ tương tác < 0.015%). Ngay cả trong phễu ứng viên ~107 món của Tầng 1, tỷ lệ nhãn dương (mua thật) chỉ đạt ~1.8% – 2.0%, còn >98% là nhãn âm. Điều này đòi hỏi chiến lược giảm mẫu âm có kiểm soát và lựa chọn thước đo/hàm mất mát phù hợp thay vì Accuracy truyền thống.")
-    add_bullet(doc, "Thách thức 3 — Bài toán khởi động lạnh (User Cold-start ~21%):", "Trên tập Test thực tế tháng 02/2025 (644,970 khách hàng), có tới 135,235 khách hàng (20.97%) hoàn toàn chưa xuất hiện bất kỳ giao dịch nào trong suốt 13 tháng lịch sử trước đó. Mọi mô hình lọc cộng tác thuần túy (M², ALS, Item-CF) đều không có tín hiệu lịch sử cho nhóm này và bắt buộc phải kết hợp nguồn địa phương cùng đặc trưng nhân khẩu học.")
-
-    add_h2(doc, "1.4. Mục tiêu và các đóng góp chính của đồ án")
-    add_bullet(doc, "Xây dựng quy trình Data Engineering chuẩn mực:", "Làm sạch 13 tháng dữ liệu Con Cưng (38.49M dòng), phát hiện và xử lý các đặc điểm dữ liệu thực tế (số 0 đầu mã sản phẩm, sale_status = 0, chuẩn hóa Unicode NFC, xác minh mốc thời gian Ground Truth) với 6/6 kiểm tra toàn vẹn đạt chuẩn.")
-    add_bullet(doc, "Triển khai và tối ưu mô hình bài báo M²-gp²t:", "Hiện thực hóa đầy đủ mô hình M² (Peng et al., IEEE TKDE) bằng PyTorch với cơ chế Sparse GPU giúp tăng tốc 7.5 lần (162.7s → 21.6s/epoch) mà giữ nguyên độ chính xác số học (sai số < 10⁻⁸).")
-    add_bullet(doc, "Thiết kế hệ thống Hai tầng v2 nâng cấp có đối chứng Baseline v1:", "Mở rộng Stage 1 từ 2 nguồn lên 4 nguồn đa dạng; thiết kế 44 đặc trưng chuyên biệt cho ngành Mẹ & Bé; so sánh công bằng Binary vs LambdaRank và thực hiện Ablation Study 9 phương pháp trên 100% tập Test 644,970 khách hàng.")
-    add_bullet(doc, "Hoàn thiện Demo Offline Batch Serving & Vòng đời MLOps:", "Đóng gói kho tra cứu SQLite 14.5 MB phản hồi < 10ms chạy mượt trên máy cấu hình yếu và cài đặt module vòng đời tự cải tiến MLOps (src/mlops_lifecycle.py) có thể kiểm chứng trực tiếp trên giao diện.")
+    add_bullet(
+        doc,
+        "Vận hành học máy (MLOps) cho hệ khuyến nghị [8]:",
+        "Sculley và cộng sự [8] chỉ ra rằng mô hình học máy trong thực tế sẽ suy giảm hiệu năng do trôi dữ liệu (Data Drift) theo mùa vụ và vòng đời khách hàng nếu thiếu cơ chế giám sát tự động, kiểm duyệt phiên bản (Champion vs Challenger) và khả năng khôi phục (Rollback).",
+    )
 
     # =========================================================================
-    # CHƯƠNG 2: CƠ SỞ LÝ THUYẾT VÀ CÁC NGHIÊN CỨU LIÊN QUAN
+    # SECTION 3: BỘ DỮ LIỆU
     # =========================================================================
-    add_chapter(doc, "CHƯƠNG 2. CƠ SỞ LÝ THUYẾT VÀ CÁC NGHIÊN CỨU LIÊN QUAN")
+    add_sec1(doc, "3  Bộ Dữ Liệu")
 
-    add_h2(doc, "2.1. Kiến trúc Hệ thống Khuyến nghị Hai tầng (Two-Stage Architecture)")
-    add_body_p(
+    add_sec2(doc, "3.1  Mô Tả Bộ Dữ Liệu")
+    add_p(
         doc,
-        "Trong các hệ thống khuyến nghị công nghiệp quy mô hàng triệu người dùng (như YouTube DNN của Covington et al., 2016), việc tính toán mô hình xếp hạng phức tạp trên toàn bộ tích Đề-các |U| × |I| (644,970 × 27,332 ≈ 17.6 tỷ cặp) là bất khả thi về mặt độ trễ và tài nguyên. Kiến trúc Hai tầng giải quyết bài toán này bằng cách tách rời hai mục tiêu:",
-        indent=0.8,
+        "Bộ dữ liệu thực nghiệm ghi nhận toàn bộ lịch sử mua sắm thực tế tại một hệ thống bán lẻ sản phẩm cho em bé tại Việt Nam trong giai đoạn 13 tháng (từ 01/01/2024 đến 30/01/2025), kèm tập nhãn kiểm tra độc lập của tháng 02/2025 (final_groundtruth.pkl). Nguồn dữ liệu gốc gồm 72 tệp Parquet giao dịch năm 2024, tệp giao dịch tháng 01/2025 (3,298,252 dòng), bảng danh mục 27,332 sản phẩm và bảng hồ sơ 4,573,964 tài khoản khách hàng (trong đó có 2,569,978 khách hàng phát sinh giao dịch trong giai đoạn 13 tháng và 644,970 khách hàng phát sinh giao dịch ở tháng kiểm tra 02/2025). Chi tiết các thuộc tính cốt lõi được tổng hợp trong Bảng 1.",
     )
-    add_bullet(doc, "Tầng 1 — Sinh ứng viên (Candidate Generation / Retrieval):", "Ưu tiên độ bao phủ (Recall cao) và tốc độ xử lý nhanh. Sử dụng nhiều mô hình nhẹ chạy song song để sàng lọc từ 27,332 sản phẩm xuống còn tập ứng viên gọn (~80–120 sản phẩm/khách hàng) sao cho đa số món khách thực sự mua đều nằm trong phễu lọc.")
-    add_bullet(doc, "Tầng 2 — Tái xếp hạng (Re-ranking / Scoring):", "Ưu tiên độ chính xác thứ tự đầu bảng (Precision@10, NDCG@10, MAP@10). Vì số lượng ứng viên mỗi khách đã giảm ~250 lần, Tầng 2 có thể khai thác hàng chục đặc trưng tương tác phức tạp (chu kỳ mua, thương hiệu, nhân khẩu học, độ đồng thuận đa nguồn) bằng mô hình Gradient Boosted Decision Trees (LightGBM) để sắp xếp ra Top-10 tối ưu.")
-
-    add_h2(doc, "2.2. Nghiên cứu chuyên sâu mô hình M²-gp²t (Peng et al., IEEE TKDE)")
-    add_body_p(
+    add_paper_table(
         doc,
-        "Mô hình M² (Mixed Models with Preferences, Popularities and Transitions for Next-Basket Recommendation) của nhóm tác giả Bo Peng, Zhiyun Ren, Srinivasan Parthasarathy và Xia Ning (đăng trên IEEE Transactions on Knowledge and Data Engineering) được thiết kế đặc biệt cho bài toán dự đoán giỏ hàng bán lẻ. Khác với các mạng RNN/Transformer nặng chỉ tập trung vào chuỗi tuần tự, M² chỉ ra rằng trong bán lẻ thực tế, xác suất mua một sản phẩm trong giỏ tiếp theo là tổ hợp tuyến tính giữa sở thích mua lặp lại dài hạn (General Preferences) và xu hướng chuyển đổi giỏ hàng gần đây (Transition Patterns):",
-        indent=0.8,
-    )
-    add_formula_img(doc, CHARTS_DIR / "formula_m2.png", "(2.1)", width_cm=11.8)
-
-    add_h3(doc, "2.2.1. Thành phần Sở thích mua lặp lại P_UGP (User General Preference)")
-    add_body_p(
-        doc,
-        "Thành phần P_UGP(u, i) đo trực tiếp tần suất xuất hiện của sản phẩm i trong toàn bộ T_u − 1 giỏ hàng lịch sử của khách hàng u (không cần tham số huấn luyện):",
-        indent=0.8,
-    )
-    add_formula_img(doc, CHARTS_DIR / "formula_ugp.png", "(2.2)", width_cm=7.5)
-    add_body_p(
-        doc,
-        "Trong đó count(u, i) là số giỏ hàng quá khứ có chứa sản phẩm i và T_u − 1 là tổng số giỏ lịch sử. Thành phần này cực kỳ hiệu quả đối với các mặt hàng tiêu hao định kỳ như sữa công thức hoặc tã bỉm quen dùng của bé.",
-        indent=0.8,
-    )
-
-    add_h3(doc, "2.2.2. Thành phần Chuyển đổi giỏ hàng S_TPI (mạng ed-Trans)")
-    add_body_p(
-        doc,
-        "Để nắm bắt sự dịch chuyển nhu cầu theo thời gian (ví dụ: mua tã size S tháng trước → chuyển sang size M tháng này, hoặc mua bình sữa → mua bột ăn dặm), M² xây dựng vector biểu diễn lịch sử có suy giảm thời gian g_u với hệ số suy giảm γ ∈ (0, 1) (trong đồ án γ = 0.7), sau đó đưa qua mạng nơ-ron mã hóa – giải mã (encoder-decoder transition network, ed-Trans) với không gian ẩn d = 64:",
-        indent=0.8,
-    )
-    add_formula_img(doc, CHARTS_DIR / "formula_tpi.png", "(2.3)", width_cm=12.2)
-    add_body_p(
-        doc,
-        "Trong đó b_{u,t} ∈ {0,1}^{|I|} là vector nhị phân của giỏ hàng thứ t, W_e ∈ R^{d × |I|} là ma trận mã hóa và điểm chuyển đổi S_TPI(u, i) được giải mã thông qua lớp tuyến tính chuẩn hóa Softmax W_d h_u + b_d trên toàn bộ 27,332 sản phẩm. Việc sử dụng trọng số suy giảm theo lũy thừa γ^{T_u−1−t} đảm bảo các giỏ hàng gần thời điểm hiện tại có tác động mạnh hơn các giỏ hàng từ nhiều tháng trước.",
-        indent=0.8,
-    )
-
-    add_h3(doc, "2.2.3. Trọng số pha trộn cá nhân hóa α_u và Hàm mất mát")
-    add_body_p(
-        doc,
-        "Điểm đột phá của biến thể M²-gp²t là trọng số α_u ∈ (0, 1) không phải hằng số cố định mà được học riêng cho từng khách hàng u từ vector đặc trưng hành vi f_u (gồm số giỏ hàng lịch sử và độ đa dạng sản phẩm đã mua):",
-        indent=0.8,
-    )
-    add_formula_img(doc, CHARTS_DIR / "formula_alpha.png", "(2.4)", width_cm=8.5)
-    add_body_p(
-        doc,
-        "Khách hàng trung thành mua lặp lại một nhóm sản phẩm cố định sẽ tự động được mô hình học giá trị α_u cao (~0.80–0.90, ưu tiên P_UGP); ngược lại khách hàng thường xuyên khám phá sản phẩm mới sẽ có α_u thấp hơn (~0.40–0.60, tăng trọng số cho S_TPI). Quá trình huấn luyện sử dụng giỏ hàng cuối cùng B_{u,T_u} của mỗi khách hàng có từ 2 giỏ trở lên làm nhãn mục tiêu, tối ưu hàm mất mát Cross-Entropy đa nhãn kết hợp điều chuẩn L2 (λ = 10⁻⁴) bằng thuật toán Adagrad (lr = 0.05) với cơ chế Early Stopping.",
-        indent=0.8,
-    )
-    add_callout(
-        doc,
-        "Minh họa thực tế tại Con Cưng",
-        "Chị Lan trong 6 tháng qua mua 8 lần đúng Sữa Meiji số 0 (800g) và Tã Merries size M → P_UGP chấm điểm rất cao cho 2 món quen này. Tháng trước chị mua thêm Tã size S và Bình sữa sơ sinh → S_TPI học từ hàng trăm nghìn phụ huynh khác để đẩy Tã size M và Bột ăn dặm lên cao. Cuối cùng α_u tự cân bằng tỷ lệ Cũ/Mới phù hợp nhất với cá tính mua sắm của chị Lan.",
-    )
-
-    add_h2(doc, "2.3. Các mô hình bổ trợ Tầng 1 (ALS, Item-CF và Local Popularity)")
-    add_bullet(doc, "Implicit ALS (Weighted Alternating Least Squares — Hu et al., 2008):", "Phân rã ma trận tương tác ẩn (implicit feedback) thành hai ma trận đặc trưng ẩn User (U × 64) và Item (I × 64) với hàm trọng số tin cậy c_{ui} = 1 + α·r_{ui} (α = 20, regularization = 0.05, 15 vòng lặp). ALS rất mạnh trong việc phát hiện các sản phẩm MỚI khách chưa từng mua thông qua cấu trúc tương đồng cộng đồng.")
-    add_bullet(doc, "Item-based Collaborative Filtering (Basket Co-occurrence Cosine, 180 ngày):", "Tính độ tương đồng Cosine giữa các cặp sản phẩm thường xuyên xuất hiện chung trong cùng giỏ hàng (cửa sổ 180 ngày gần nhất để phản ánh đúng xu hướng danh mục hiện hành, giữ Top-50 láng giềng gần nhất cho mỗi sản phẩm). Điểm mạnh là bắt chính xác hành vi mua kèm (tã + khăn ướt, sữa + bình sữa, quần áo theo mùa).")
-    add_bullet(doc, "Global & Local Popularity 30 ngày:", "Xếp hạng các sản phẩm bán chạy nhất trong 30 ngày gần nhất ở hai cấp độ: toàn hệ thống (Global Pop) và riêng từng cửa hàng/tỉnh thành của khách (Local Pop). Nguồn Local Pop đóng vai trò then chốt phá băng bài toán Cold-start vì thói quen tiêu dùng và phân khúc giá tại TP.HCM, Hà Nội khác biệt đáng kể so với các tỉnh.")
-
-    add_h2(doc, "2.4. Học xếp hạng Tầng 2 với LightGBM: Binary vs LambdaRank")
-    add_body_p(
-        doc,
-        "LightGBM (Ke et al., NeurIPS 2017) là thuật toán Gradient Boosted Decision Trees (GBDT) tốc độ cao nhờ kỹ thuật gom nhóm histogram (255 bins), tăng trưởng cây theo lá (leaf-wise) và hỗ trợ trực tiếp biến phân loại (native categorical splitting) giúp phân nhóm tối ưu các đặc trưng có độ phân giải cao như brand, province hay category_l3 mà không cần One-Hot Encoding. Trong đồ án, hai mục tiêu huấn luyện được triển khai và so sánh trực tiếp:",
-        indent=0.8,
-    )
-    add_bullet(doc, "Pointwise — Binary Classification (LGBMClassifier):", "Tối ưu hàm mất mát Binary Log-Loss độc lập trên từng dòng (customer_id, item_idx), trả về xác suất mua p ∈ [0, 1]. Ưu điểm là điểm đầu ra dễ diễn giải thành xác suất thực và tận dụng được cả những khách không có nhãn dương trong tập train; nhược điểm là không phân biệt trọng số lỗi giữa vị trí Top-1 và vị trí #80, đồng thời hội tụ chậm hơn (~1,083 cây).")
-    add_bullet(doc, "Listwise/Pairwise — LambdaRank (LGBMRanker — Burges, 2010):", "Gom các ứng viên theo từng truy vấn người dùng (group = customer_id) và tối ưu trực tiếp thước đo NDCG@10. Gradient cặp (i, j) (với i là món mua thật, j là món không mua) được nhân trực tiếp với mức thay đổi |ΔNDCG@10| nếu hoán đổi hai vị trí đó. Nhờ vậy mô hình dồn toàn bộ năng lực cây vào việc đẩy đúng sản phẩm mua thật vào Top-10, hội tụ nhanh hơn 3.4 lần (~675 cây) và đạt Recall@10 cùng Cold-start vượt trội.")
-
-    add_h2(doc, "2.5. Các thước đo đánh giá Top-K")
-    add_body_p(
-        doc,
-        "Do bài toán mất cân bằng cực nặng (chỉ ~4.1 món mua thật trên 27,332 sản phẩm), thước đo Accuracy trở nên vô nghĩa (đoán toàn bộ là 0 vẫn đạt 99.985% Accuracy). Đồ án sử dụng hệ thống thước đo chuẩn của bài toán Top-K Recommendation đánh giá đồng thời trên 3 phân khúc ALL (toàn bộ), WARM (khách cũ) và COLD (khách mới):",
-        indent=0.8,
-    )
-    add_styled_table(
-        doc,
-        "Bảng 2.1. Tổng hợp các thước đo đánh giá sử dụng trong đồ án",
-        ["Thước đo", "Công thức / Định nghĩa", "Ý nghĩa thực tiễn"],
+        1,
+        "Thông tin chi tiết các bảng và thuộc tính cốt lõi sau khi làm sạch.",
+        ["Bảng dữ liệu", "Quy mô", "Thuộc tính chính", "Kiểu dữ liệu & Ý nghĩa"],
         [
-            ["Recall@K", "|TopK(u) ∩ GT(u)| / |GT(u)|", "Tỷ lệ % giỏ hàng thực tế của khách được đoán trúng trong Top-K (trần 100%)."],
-            ["Precision@K", "|TopK(u) ∩ GT(u)| / K", "Tỷ lệ món mua thật trong K món hiển thị (trần lý thuyết ~41% do giỏ TB ~4.1 món)."],
-            ["NDCG@K", "DCG@K / IDCG@K (trọng số 1/log₂(rank+1))", "Đánh giá chất lượng thứ tự xếp hạng: món trúng ở hạng #1, #2 điểm cao hơn #9, #10."],
-            ["MAP@K", "Trung bình Precision tại các vị trí trúng", "Đánh giá tổng hợp cả độ bao phủ lẫn độ chính xác vị trí trên toàn bộ Top-K."],
-            ["Pool Recall", "|Pool(u) ∩ GT(u)| / |GT(u)|", "Trần lý thuyết tối đa của Tầng 1 trước khi đưa sang Tầng 2 xếp hạng."],
+            ["purchases_clean", "38,492,976 dòng\n(14.99M giỏ)", "customer_id, item_idx, date_key, timestamp, quantity, price, discount, channel, location", "Lịch sử giao dịch đã gom theo (khách, ngày, sản phẩm); price/discount dạng float32."],
+            ["items_clean", "27,332 SP", "item_id, item_idx, price, category_l1/2/3_id, brand, age_group, gender_target, sale_status", "item_id giữ nguyên dạng chuỗi (bảo toàn số 0 đầu); đầy đủ phân cấp danh mục và độ tuổi bé."],
+            ["users_clean", "4,573,964 KH", "customer_id, gender, province, region, membership, install_app, location", "Hồ sơ nhân khẩu học sạch 100% (0% giá trị thiếu), chuẩn hóa Unicode NFC."],
+            ["final_groundtruth", "644,970 KH", "customer_id, item_id (danh sách SP mua thật)", "Tập đáp án độc lập tháng 02/2025 (509,735 khách Warm; 135,235 khách Cold)."],
         ],
-        col_widths_cm=[3.0, 5.8, 7.2],
-        font_size=10.0,
+        col_widths_cm=[2.8, 2.5, 4.9, 5.4],
+        font_size=9.2,
     )
 
-    # =========================================================================
-    # CHƯƠNG 3: KHÁM PHÁ, LÀM SẠCH DỮ LIỆU VÀ PHÂN CHIA TẬP THỰC NGHIỆM
-    # =========================================================================
-    add_chapter(doc, "CHƯƠNG 3. KHÁM PHÁ, LÀM SẠCH DỮ LIỆU VÀ PHÂN CHIA TẬP THỰC NGHIỆM")
-
-    add_h2(doc, "3.1. Mô tả tập dữ liệu gốc")
-    add_body_p(
+    add_sec2(doc, "3.2  Tiền Xử Lý Dữ Liệu")
+    add_p(
         doc,
-        "Nguồn dữ liệu gốc đặt trên Google Drive (thư mục doan/) gồm 4 thành phần chính: (1) 72 tệp Parquet giao dịch năm 2024 (giaodich2024/sales_pers.purchase_history_daily_chunk_0..71.parquet), (2) tệp giao dịch tháng 01/2025 (01-2025.pkl, kích thước 3,298,252 dòng × 25 cột từ 20250101 đến 20250130), (3) bảng danh mục sản phẩm (item_chunk_0.parquet: 27,332 sản phẩm) và 10 tệp hồ sơ người dùng (user_chunk_0..9.parquet: 4,573,964 tài khoản), và (4) tệp nhãn đánh giá độc lập cuối cùng final_groundtruth.pkl (644,970 khách hàng).",
-        indent=0.8,
+        "Quá trình khám phá dữ liệu (EDA) đã phát hiện nhiều đặc thù quan trọng của dữ liệu bán lẻ thực tế. Chúng tôi xây dựng pipeline tiền xử lý 5 bước tự động trong src/data_cleaning.py nhằm khắc phục triệt để các rủi ro sai lệch dữ liệu:",
     )
-
-    add_h2(doc, "3.2. Các phát hiện quan trọng từ EDA và Quy trình làm sạch 5 bước")
-    add_body_p(
+    add_bullet(doc, "Xác minh mốc thời gian tập Ground Truth:", "Đối chiếu trực tiếp giao dịch tháng 01/2025 với final_groundtruth.pkl cho thấy tỷ lệ trùng khách hàng chỉ đạt 52.64% và trùng cặp (khách, sản phẩm) chỉ đạt 13.92%, chứng minh final_groundtruth.pkl là dữ liệu tháng 02/2025. Việc nối bổ sung tháng 01/2025 vào lịch sử đầu vào giúp giảm tỷ lệ Cold-start của tập Test từ 24.76% xuống 20.97% và tăng tỷ lệ mua lặp lại từ 22.57% lên 27.54%.")
+    add_bullet(doc, "Bảo toàn số '0' ở đầu mã sản phẩm (item_id):", "Phát hiện 9,846 / 27,332 sản phẩm (~36%) có mã bắt đầu bằng chữ số '0'. Hệ thống lưu item_id dạng chuỗi và tạo ánh xạ liên tiếp sang item_idx ∈ [0, 27331] (int32) trong id_mappings.pkl giúp tra mảng O(1) mà không mất thông tin gốc.")
+    add_bullet(doc, "Quyết định giữ lại sản phẩm có sale_status = 0:", "Kiểm tra trên tập nhãn thật cho thấy ~16.5% lượt mua thực tế rơi vào các mã sản phẩm có sale_status = 0. Việc loại bỏ chúng sẽ làm mất đáng kể nhãn dương nên hệ thống giữ nguyên cột này như một đặc trưng đầu vào.")
+    add_bullet(doc, "Gom giỏ hàng theo ngày & Chuẩn hóa kiểu dữ liệu:", "Đọc tuần tự từng chunk để tránh tràn RAM, loại bỏ cột user_id (chuỗi hash 64 ký tự dư thừa ánh xạ 1–1 với customer_id), chuyển toàn bộ cột decimal.Decimal sang float32, chuẩn hóa dấu tiếng Việt Unicode NFC ở cột region và gom các giao dịch cùng (customer_id, date_key, item_idx) tạo thành 14,994,643 giỏ hàng sạch.")
+    add_p(
         doc,
-        "Quá trình khám phá dữ liệu chuyên sâu đã phát hiện 5 điểm đặc thù quan trọng ảnh hưởng trực tiếp tới độ chính xác hệ thống và được mã hóa thành quy trình làm sạch chuẩn trong src/data_cleaning.py:",
-        indent=0.8,
+        "Toàn bộ dữ liệu sau làm sạch đều vượt qua 6/6 bài kiểm tra toàn vẹn tự động (Sanity Checks) được tóm tắt tại Bảng 2.",
     )
-    add_bullet(doc, "Phát hiện 1 — Xác minh chính xác mốc thời gian của final_groundtruth.pkl:", "So sánh trực tiếp 01-2025.pkl với final_groundtruth.pkl cho thấy chỉ 52.64% khách hàng và 13.92% cặp (customer_id, item_id) trùng nhau. Điều này chứng minh 01-2025.pkl là tháng lịch sử mới nhất còn final_groundtruth.pkl là tập giao dịch Tháng 02/2025. Việc bổ sung 01-2025.pkl vào lịch sử đầu vào giúp giảm tỷ lệ Cold-start trên tập Test từ 24.76% xuống 20.97% và tăng tỷ lệ mua lặp lại từ 22.57% lên 27.54%.")
-    add_bullet(doc, "Phát hiện 2 — Bảo toàn số '0' ở đầu mã sản phẩm (item_id):", "Có tới 9,846 / 27,332 sản phẩm (~36%) có mã bắt đầu bằng chữ số '0' (ví dụ '0007170000041'). Nếu ép kiểu số nguyên sẽ làm hỏng toàn bộ quá trình khớp nhãn. Hệ thống giữ item_id dạng chuỗi và tạo bảng ánh xạ hai chiều sang chỉ số liên tiếp item_idx ∈ [0, 27331] (int32) lưu trong id_mappings.pkl.")
-    add_bullet(doc, "Phát hiện 3 — Không loại bỏ sản phẩm có sale_status = 0:", "Kiểm tra thực tế trên final_groundtruth.pkl cho thấy ~16.5% lượt mua thật rơi vào các mã có sale_status = 0 (sản phẩm ngừng bán tại thời điểm xuất bảng nhưng vẫn phát sinh giao dịch trong kỳ). Do đó cột sale_status được giữ nguyên làm đặc trưng thay vì lọc bỏ.")
-    add_bullet(doc, "Phát hiện 4 — Chuẩn hóa kiểu dữ liệu & Unicode tiếng Việt:", "Các cột price, discount trong dữ liệu gốc ở dạng decimal.Decimal (gây lỗi/chậm khi tính toán) được ép về float32; cột region trộn lẫn hai chuẩn dấu tiếng Việt NFC/NFD được chuẩn hóa về NFC; cột user_id (chuỗi hash 64 ký tự ánh xạ 1–1 với customer_id) được loại bỏ để tiết kiệm RAM. Toàn bộ 6 cột hồ sơ khách hàng (gender, province, region, membership, install_app, location) có 0% giá trị thiếu.")
-    add_bullet(doc, "Phát hiện 5 — Gom giỏ hàng theo (customer_id, date_key):", "Đọc tuần tự từng chunk để tránh tràn RAM, loại bỏ dòng không hợp lệ và gom các dòng cùng khách hàng – cùng ngày – cùng sản phẩm (cộng dồn quantity, lấy giá/timestamp đại diện). Kết quả thu được 38,492,976 dòng sạch tạo thành 14,994,643 giỏ hàng duy nhất.")
-
-    add_styled_table(
+    add_paper_table(
         doc,
-        "Bảng 3.1. Kết quả 6 bài kiểm tra toàn vẹn dữ liệu (Sanity Checks — Bước 1)",
-        ["STT", "Tên kiểm tra (Sanity Check)", "Kết quả", "Giá trị ghi nhận thực tế"],
+        2,
+        "Kết quả 6 bài kiểm tra toàn vẹn dữ liệu (Sanity Checks) sau bước tiền xử lý.",
+        ["STT", "Tiêu chí kiểm tra", "Trạng thái", "Kết quả ghi nhận"],
         [
-            ["1", "no_decimal_columns", "PASS", "0 cột Decimal còn sót ở cả 3 bảng purchase / item / user"],
-            ["2", "no_duplicate_daily_purchase", "PASS", "0 dòng trùng lặp (customer_id, item_idx, date_key)"],
-            ["3", "item_id_string_roundtrip_ok", "PASS", "Bảo toàn 100% 9,846 mã SP có số '0' ở đầu"],
-            ["4", "valid_quantity_and_date_key", "PASS", "100% quantity > 0, date_key trong [20240101, 20250130]"],
-            ["5", "unique_master_primary_keys", "PASS", "100% khóa chính duy nhất; 100% giao dịch khớp bảng items"],
-            ["6", "groundtruth_checked", "PASS", "644,970 KH Test (79.03% Warm / 20.97% Cold-start)"],
+            ["1", "no_decimal_columns", "PASS", "0 cột Decimal còn tồn tại ở cả 3 bảng dữ liệu."],
+            ["2", "no_duplicate_daily_purchase", "PASS", "0 dòng trùng lặp khóa (customer_id, item_idx, date_key)."],
+            ["3", "item_id_string_roundtrip_ok", "PASS", "Khớp 100% vòng lặp ánh xạ cho 9,846 mã SP có số '0' ở đầu."],
+            ["4", "valid_quantity_and_date_key", "PASS", "100% quantity > 0 và date_key thuộc [20240101, 20250130]."],
+            ["5", "unique_master_primary_keys", "PASS", "100% khóa chính duy nhất; 100% giao dịch khớp bảng sản phẩm."],
+            ["6", "groundtruth_checked", "PASS", "644,970 KH kiểm tra (79.03% Warm; 20.97% Cold-start)."],
         ],
-        col_widths_cm=[1.2, 5.2, 2.0, 7.6],
-        font_size=10.0,
+        col_widths_cm=[1.1, 4.9, 1.9, 7.7],
+        font_size=9.2,
     )
 
-    add_h2(doc, "3.3. Chiến lược phân chia tập theo thời gian (Temporal Split)")
-    add_body_p(
+    add_sec2(doc, "3.3  Phân Chia Tập Dữ Liệu Theo Thời Gian")
+    add_p(
         doc,
-        "Để mô phỏng chính xác điều kiện vận hành thực tế và ngăn chặn tuyệt đối rò rỉ dữ liệu tương lai (Zero Data Leakage), toàn bộ 13 tháng dữ liệu sạch được chia thành 3 tập tuần tự theo thời gian trong src/split.py (minh họa ở Hình 3.1 và thống kê chi tiết tại Bảng 3.2):",
-        indent=0.8,
+        "Khác với cách chia ngẫu nhiên (random split) dễ gây rò rỉ thông tin tương lai trong dữ liệu bán lẻ, chúng tôi áp dụng chiến lược phân chia nghiêm ngặt theo trục thời gian (Temporal Split) gồm 3 tập Train, Validation và Test (Hình 1 và Bảng 3). Mọi mô hình Tầng 1 và toàn bộ 44 đặc trưng Tầng 2 cho mỗi tập chỉ được phép tính toán trên dữ liệu có date_key ≤ ngày cắt.",
     )
-    add_figure(doc, diagrams["split"], "Hình 3.1. Sơ đồ phân chia 3 tập dữ liệu Train, Validation và Test theo trình tự thời gian.", width_cm=15.5)
-
-    add_styled_table(
+    add_paper_figure(doc, figs["split"], 1, "Sơ đồ phân chia 3 tập dữ liệu Train, Validation và Test theo trình tự thời gian.", width_cm=15.0)
+    add_paper_table(
         doc,
-        "Bảng 3.2. Thống kê chi tiết 3 tập dữ liệu Train / Validation / Test",
-        ["Tập dữ liệu", "Lịch sử đầu vào", "Tháng nhãn", "Số dòng lịch sử", "KH mục tiêu", "Cold-start", "Repeat Rate", "TB món/KH"],
+        3,
+        "Thống kê chi tiết 3 tập dữ liệu thực nghiệm theo thời gian.",
+        ["Tập dữ liệu", "Lịch sử đầu vào", "Tháng nhãn", "Dòng lịch sử", "KH mục tiêu", "Cold-start", "Repeat Rate", "TB món/KH"],
         [
             ["Train", "01/2024 – 11/2024", "T12/2024", "32,241,214", "628,069", "20.45%", "28.19%", "4.275"],
             ["Validation", "01/2024 – 12/2024", "T01/2025", "35,246,125", "650,348", "19.63%", "28.49%", "4.493"],
             ["Test (Final)", "01/2024 – 01/2025", "T02/2025", "38,492,976", "644,970", "20.97%", "27.54%", "4.133"],
         ],
-        col_widths_cm=[2.0, 2.7, 1.8, 2.2, 2.0, 1.8, 1.8, 1.7],
-        highlight_last_row=True,
-        font_size=9.5,
-    )
-    add_body_p(
-        doc,
-        "Nhận xét: Phân phối giữa 3 tập Train, Validation và Test cực kỳ ổn định — tỷ lệ khách hàng mới dao động quanh 19.6% – 21.0%, tỷ lệ mua lặp lại quanh 27.5% – 28.5%, và số sản phẩm trung bình mỗi giỏ tháng dao động 4.13 – 4.49 món. Điều này đảm bảo các quyết định chọn mô hình và siêu tham số trên Validation có tính tổng quát hóa cao khi đánh giá trên Test.",
-        indent=0.8,
+        col_widths_cm=[2.1, 2.7, 1.8, 2.2, 1.9, 1.7, 1.7, 1.5],
+        highlight_last=True,
+        font_size=9.0,
     )
 
     # =========================================================================
-    # CHƯƠNG 4: THIẾT KẾ VÀ TRIỂN KHAI HỆ THỐNG HAI TẦNG (v1 → v2)
+    # SECTION 4: HƯỚNG TIẾP CẬN
     # =========================================================================
-    add_chapter(doc, "CHƯƠNG 4. THIẾT KẾ VÀ TRIỂN KHAI HỆ THỐNG HAI TẦNG")
+    add_sec1(doc, "4  Hướng Tiếp Cận")
 
-    add_h2(doc, "4.1. Kiến trúc tổng thể và Tổ chức mã nguồn")
-    add_body_p(
+    add_sec2(doc, "4.1  Kiến Trúc Tổng Thể Hệ Thống Hai Tầng")
+    add_p(
         doc,
-        "Hệ thống được thiết kế theo mô-đun hóa chặt chẽ, tách biệt hoàn toàn thư mục lưu trữ giữa phiên bản Baseline v1 (stage1/, stage2/), phiên bản nâng cấp v2 (stage1_v2/, stage2_v2/) và đánh giá cuối cùng (final_test/) nhằm bảo đảm khả năng tái lập và đối chiếu công bằng bất cứ lúc nào. Hình 4.1 trình bày kiến trúc tổng thể khép kín từ dữ liệu sạch, hai tầng khuyến nghị, tầng Batch Serving đến vòng đời MLOps.",
-        indent=0.8,
+        "Với 644,970 khách hàng và 27,332 sản phẩm, không gian cặp (user, item) lên tới ~17.6 tỷ cặp. Để vừa đảm bảo khả năng mở rộng vừa đạt độ chính xác cao, chúng tôi xây dựng kiến trúc Hai tầng (Two-Stage Architecture) theo hai phiên bản độc lập: Baseline v1 (2 nguồn Stage 1 + 19 đặc trưng + LightGBM Binary, giữ nguyên để đối chiếu) và phiên bản nâng cấp v2 FULL (4 nguồn Stage 1 + 44 đặc trưng + LightGBM LambdaRank, kết hợp Offline Batch Serving và vòng đời MLOps) như minh họa ở Hình 2.",
     )
-    add_figure(doc, diagrams["arch"], "Hình 4.1. Kiến trúc tổng thể hệ thống Hai tầng v2 kết hợp Batch Serving và vòng đời MLOps.", width_cm=15.8)
+    add_paper_figure(doc, figs["arch"], 2, "Kiến trúc tổng thể hệ thống khuyến nghị Hai tầng v2 kết hợp Batch Serving và vòng đời MLOps.", width_cm=15.4)
 
-    add_styled_table(
+    add_sec2(doc, "4.2  Tầng 1: Mô Hình M²-gp²t và Đa Nguồn Ứng Viên")
+    add_sec3(doc, "4.2.1  Cơ chế toán học của mô hình trụ cột M²-gp²t")
+    add_p(
         doc,
-        "Bảng 4.1. Cấu trúc các module mã nguồn chính trong repository",
-        ["Module / Thư mục", "Chức năng chính"],
+        "Trụ cột của Tầng 1 là mô hình M²-gp²t [1], tính điểm dự đoán r̂_{u,i} cho cặp (khách hàng u, sản phẩm i) bằng tổ hợp tuyến tính có trọng số cá nhân hóa α_u giữa sở thích mua lặp lại dài hạn P_UGP và xu hướng chuyển đổi giỏ hàng S_TPI:",
+    )
+    add_paper_equation(doc, CHARTS_DIR / "formula_m2.png", 1, width_cm=10.8)
+    add_p(
+        doc,
+        "Trong đó thành phần sở thích lặp lại P_UGP(u, i) đo tần suất xuất hiện của sản phẩm i trong T_u − 1 giỏ hàng lịch sử của khách hàng u (Công thức 2), không cần tham số học và đặc biệt nhạy với các mặt hàng tiêu hao định kỳ như sữa và tã quen thuộc:",
+    )
+    add_paper_equation(doc, CHARTS_DIR / "formula_ugp.png", 2, width_cm=6.8)
+    add_p(
+        doc,
+        "Thành phần chuyển đổi giỏ hàng S_TPI(u, i) sử dụng mạng mã hóa–giải mã ed-Trans (Công thức 3): tổng hợp các giỏ hàng nhị phân b_{u,t} với hệ số suy giảm thời gian γ = 0.7 (ưu tiên giỏ hàng gần hiện tại), chiếu qua lớp ẩn kích thước d = 64 với hàm kích hoạt ReLU và giải mã bằng Softmax trên 27,332 sản phẩm:",
+    )
+    add_paper_equation(doc, CHARTS_DIR / "formula_tpi.png", 3, width_cm=11.4)
+    add_p(
+        doc,
+        "Trọng số cá nhân α_u ∈ (0, 1) (Công thức 4) được học riêng từ vector đặc trưng lịch sử f_u (số lượng giỏ hàng và độ đa dạng sản phẩm đã mua), giúp tự động điều chỉnh tỷ lệ giữa mua lặp lại (α_u lớn, ~0.85) và khám phá sản phẩm mới (α_u nhỏ, ~0.45):",
+    )
+    add_paper_equation(doc, CHARTS_DIR / "formula_alpha.png", 4, width_cm=7.8)
+    add_p(
+        doc,
+        "Khi huấn luyện, với mỗi khách hàng có từ 2 giỏ hàng trở lên, giỏ cuối cùng được dùng làm nhãn mục tiêu và toàn bộ các giỏ trước đó làm đầu vào, tối ưu hàm mất mát Cross-Entropy kèm điều chuẩn L2 (λ = 10⁻⁴) bằng thuật toán Adagrad (lr = 0.05) với Early Stopping. Để khắc phục nút thắt truyền ~388 GB số 0 mỗi epoch khi bung ma trận dày (.toarray()), chúng tôi tối ưu cài đặt bằng phép toán thưa trực tiếp trên GPU (F.embedding_bag và index_put_ trên định dạng CSR), giúp giảm thời gian huấn luyện từ 162.7s xuống chỉ còn 21.6s/epoch trên GPU T4 (tăng tốc 7.5 lần) với sai số số học nhỏ hơn 10⁻⁸.",
+    )
+
+    add_sec3(doc, "4.2.2  Mở rộng phễu lọc 4 nguồn bổ trợ")
+    add_p(
+        doc,
+        "M²-gp²t đạt hiệu quả rất cao đối với khách hàng cũ nhưng bị giới hạn với sản phẩm mới ít chuyển đổi và khách hàng Cold-start. Do đó, Stage 1 v2 hợp nhất 4 nguồn ứng viên có nhiệm vụ không trùng lặp (trung bình ~107 ứng viên/khách):",
+    )
+    add_bullet(doc, "M²-gp²t (Top-80 cho Warm):", "Trụ cột nắm bắt đồng thời mua lặp lại và chuyển đổi giỏ hàng theo thời gian.")
+    add_bullet(doc, "Implicit ALS (Top-30 cho Warm, d=64, α=20, 15 iters):", "Phân rã ma trận phản hồi ẩn giúp phát hiện các sản phẩm mới dựa trên nhóm phụ huynh có hành vi tương đồng.")
+    add_bullet(doc, "Item-CF 180 ngày (Top-30 cho Warm, Top-50 láng giềng):", "Tương đồng Cosine đồng xuất hiện trong giỏ hàng 6 tháng gần nhất (trích Top-K trực tiếp trên ma trận thưa CSR), bắt các cặp mua kèm như tã + khăn ướt, sữa + bình sữa.")
+    add_bullet(doc, "Global & Local Popularity 30 ngày:", "Với khách Warm bổ sung Top-30 toàn quốc; với khách Cold-start kết hợp Top-50 toàn quốc và Top-50 bán chạy tại đúng cửa hàng (location) hoặc tỉnh thành (province) của khách nhằm phản ánh sự khác biệt thị hiếu vùng miền.")
+
+    add_sec2(doc, "4.3  Tầng 2: Kỹ Thuật 44 Đặc Trưng và Học Xếp Hạng LightGBM")
+    add_p(
+        doc,
+        "Từ tập ứng viên ~107 sản phẩm/khách của Tầng 1, chúng tôi xây dựng bộ 44 đặc trưng chuyên biệt (nâng từ 19 đặc trưng ở Baseline v1) thuộc 5 nhóm (Bảng 4). Toàn bộ 11 biến phân loại (brand, category_l1/2/3, province, region, gender, membership, install_app, age_group, gender_target) được mã hóa nhất quán sang int16 và truyền trực tiếp vào tham số categorical_feature của LightGBM giúp gom nhóm tối ưu mà không cần One-Hot Encoding.",
+    )
+    add_paper_table(
+        doc,
+        4,
+        "Chi tiết 5 nhóm với 44 đặc trưng đầu vào cho Tầng 2 (tính chặt chẽ với date_key ≤ cutoff_date).",
+        ["Nhóm đặc trưng", "SL", "Các đặc trưng thành phần", "Ý nghĩa đối với bài toán sản phẩm em bé"],
         [
-            ["src/config.py", "Cấu hình tập trung đường dẫn Drive và tham số cho v1, v2 và Final Test."],
-            ["src/data_cleaning.py & src/split.py", "Làm sạch 13 tháng dữ liệu (6 Sanity Checks) và chia 3 tập Train/Val/Test."],
-            ["src/m2_model.py", "Cài đặt M²-gp²t bằng PyTorch tối ưu Sparse GPU (F.embedding_bag + index_put)."],
-            ["src/candidates.py, features.py, ranker.py", "Toàn bộ pipeline Baseline v1 (2 nguồn Stage 1, 19 đặc trưng, LightGBM Binary)."],
-            ["src/stage1_v2.py", "Stage 1 v2 kết hợp 4 nguồn ứng viên (M² Top-80, ALS Top-30, Item-CF 180d, Pop)."],
-            ["src/features_v2.py & src/ranker_v2.py", "44 đặc trưng nâng cao và huấn luyện so sánh Binary vs LambdaRank trên VAL."],
-            ["src/final_test.py", "Final Retrain (gộp train + val) và Ablation Study 9 phương pháp trên 100% Test."],
-            ["src/export_demo_bundle.py & demo/app.py", "Đóng gói SQLite 14.5 MB và ứng dụng Streamlit 3 tab tra cứu < 10ms."],
-            ["src/mlops_lifecycle.py", "Vòng đời tự cải tiến MLOps: Drift Check, Champion/Challenger Gate, Registry & Rollback."],
+            ["1. Tín hiệu Stage 1", "12", "m2_r_hat, m2_p_ugp, m2_s_tpi, m2_alpha, m2_rank, als_score/rank, itemcf_score/rank, pop_rank_30d, loc_pop_rank_30d, num_sources", "Tổng hợp điểm/hạng từ 4 nguồn và mức đồng thuận đa nguồn (num_sources)."],
+            ["2. User×Item & Chu kỳ", "5", "ui_buy_count, ui_days_since_last, ui_in_last_basket, ui_avg_interval, ui_recency_over_interval", "Nắm bắt nhịp tiêu thụ tã, sữa định kỳ và phát hiện sản phẩm sắp đến hạn mua lại."],
+            ["3. Brand & Category", "6", "ub_buy_count/days, uc2_buy_count/days, uc3_buy_count/days", "Gợi ý chính xác sản phẩm MỚI (ui_buy_count = 0) nhưng cùng hãng/nhóm hàng quen."],
+            ["4. Hồ sơ & Nhân khẩu", "10", "user_total_baskets/items, user_recency_days, user_avg_price, price_ratio + 5 cột (gender, province, region, membership, install_app)", "Đo sức chi tiêu, độ vừa túi tiền và giải quyết Cold-start bằng 5 cột 0% thiếu dữ liệu."],
+            ["5. Sản phẩm & Xu hướng", "11", "item_price, category_l1/2/3, brand, age_group, gender_target, sale_status, item_pop_7d/30d, item_trend_7d_vs_30d", "Phân khúc độ tuổi bé, tình trạng bán và tốc độ tăng trưởng độ hot 7 ngày gần nhất."],
         ],
-        col_widths_cm=[5.6, 10.4],
-        font_size=10.0,
+        col_widths_cm=[3.0, 0.9, 6.2, 5.5],
+        font_size=8.8,
+    )
+    add_p(
+        doc,
+        "Để xử lý mất cân bằng nhãn (>98% âm) và giới hạn RAM trên 70 triệu dòng ứng viên, chúng tôi áp dụng: (1) Negative Downsampling tỷ lệ 10:1 chỉ trên tập Train (giữ 100% nhãn dương, giữ 100% toàn tập Validation và Test khi đánh giá); (2) Ép kiểu tối thiểu float32 / int16 / int8 kết hợp loại bỏ hoàn toàn pd.merge() trên bảng 70 triệu dòng bằng tra mảng trực tiếp theo item_idx và tìm kiếm nhị phân np.searchsorted trên khóa int64, giúp toàn bộ bảng 70.17 triệu dòng × 44 cột chỉ tiêu tốn 9.37 GB RAM; (3) So sánh trực tiếp hai thuật toán LightGBM Binary (tối ưu Log-Loss từng dòng) và LightGBM LambdaRank (gom nhóm theo từng user, tối ưu trực tiếp NDCG@10); và (4) Final Retrain trên dữ liệu gộp Train + Validation (22.82 triệu dòng, 933,587 truy vấn user-tháng tách biệt) với số cây tối ưu đã chọn trên Validation (n_estimators = 675) trước khi chấm điểm 1 lần cuối trên tập Test.",
     )
 
-    add_h2(doc, "4.2. Tầng 1 — Sinh ứng viên và Tối ưu Sparse GPU cho M²-gp²t")
-    add_body_p(
+    add_sec2(doc, "4.4  Độ Đo Đánh Giá")
+    add_p(
         doc,
-        "Ở phiên bản Baseline v1, Tầng 1 chỉ kết hợp 2 nguồn (M² Top-50 hợp với Pop 30d Top-50), đạt trung bình ~77 ứng viên/khách. Ở phiên bản v2, phễu lọc được mở rộng lên 4 nguồn bổ trợ chặt chẽ (trung bình ~107 ứng viên/khách):",
-        indent=0.8,
+        "Do tính thưa thớt và mất cân bằng nặng (chỉ ~4.1 món mua thật trên 27,332 sản phẩm), thước đo Accuracy không phản ánh đúng chất lượng khuyến nghị. Chúng tôi đánh giá offline quan tâm thứ tự xếp hạng trên 100% người dùng ở cả ba phân khúc ALL, WARM và COLD thông qua Recall@K, Precision@K, NDCG@K và MAP@K (với K ∈ {10, 12}, G_u là tập sản phẩm mua thật của khách hàng u và Top_K(u) = (i_1, ..., i_K) là danh sách gợi ý):",
     )
-    add_bullet(doc, "Nguồn 1 — M²-gp²t (Top-80 cho Warm users):", "Trụ cột chính nắm bắt mua lặp lại và chuyển đổi giỏ hàng. Phiên bản cài đặt ban đầu bung ma trận dày (.toarray()) chuyển ~388 GB số 0 mỗi epoch từ CPU sang GPU khiến thời gian huấn luyện lên tới 162.7 giây/epoch. Đồ án đã tối ưu bằng cơ chế truyền trực tiếp chỉ số ma trận thưa CSR sang GPU kết hợp hàm F.embedding_bag (tính phép nhân W_e g_u mà không tạo ma trận dày) và index_put_(accumulate=True), giúp giảm thời gian xuống chỉ còn 21.6 giây/epoch trên GPU T4 (nhanh gấp 7.5 lần) với sai số số học < 10⁻⁸.")
-    add_bullet(doc, "Nguồn 2 — Implicit ALS (Top-30 cho Warm users):", "Huấn luyện với 64 chiều ẩn, 15 vòng lặp, α = 20, λ = 0.05 bằng thư viện implicit (Cython/OpenMP), chuyên tìm các sản phẩm mới dựa trên sự tương đồng ẩn giữa các khách hàng.")
-    add_bullet(doc, "Nguồn 3 — Item-CF Co-occurrence 180 ngày (Top-30 cho Warm users):", "Xây dựng ma trận đồng xuất hiện theo giỏ hàng trong 180 ngày gần nhất, chuẩn hóa Cosine và trích Top-K trực tiếp trên ma trận thưa CSR (không bung dày), hoàn tất cho >500,000 khách chỉ trong ~30 giây.")
-    add_bullet(doc, "Nguồn 4 — Global & Local Popularity 30 ngày:", "Với khách hàng cũ lấy Top-30 bán chạy toàn quốc; với khách hàng mới Cold-start kết hợp Top-50 toàn quốc với Top-50 bán chạy tại đúng cửa hàng (location) hoặc tỉnh thành (province) của khách (khi cửa hàng có ít hơn 20 sản phẩm sẽ tự động fallback về cấp tỉnh).")
-
-    add_h2(doc, "4.3. Tầng 2 — Kỹ thuật 44 Đặc trưng và Tối ưu Bộ nhớ")
-    add_body_p(
+    add_paper_equation(doc, figs["eq_recall"], 5, width_cm=11.6)
+    add_paper_equation(doc, figs["eq_ndcg"], 6, width_cm=12.0)
+    add_paper_equation(doc, figs["eq_map"], 7, width_cm=11.2)
+    add_p(
         doc,
-        "Tất cả 44 đặc trưng trong src/features_v2.py (tăng từ 19 đặc trưng của Baseline v1) đều được tính nghiêm ngặt trên dữ liệu có date_key ≤ cutoff_date. Bảng 4.2 tổng hợp chi tiết 5 nhóm đặc trưng và vai trò của từng nhóm đối với ngành Mẹ & Bé.",
-        indent=0.8,
-    )
-    add_styled_table(
-        doc,
-        "Bảng 4.2. Chi tiết 5 nhóm với tổng cộng 44 đặc trưng của Stage 2 v2",
-        ["Nhóm đặc trưng", "SL", "Danh sách các đặc trưng chính", "Vai trò trong hệ gợi ý Con Cưng"],
-        [
-            ["1. Tín hiệu Stage 1 v2", "12", "m2_r_hat, m2_p_ugp, m2_s_tpi, m2_alpha, m2_rank, als_score/rank, itemcf_score/rank, pop_rank_30d, loc_pop_rank_30d, num_sources", "Tổng hợp điểm, thứ hạng từ 4 nguồn và mức độ đồng thuận (num_sources) giữa các thuật toán."],
-            ["2. User×Item & Chu kỳ", "5", "ui_buy_count, ui_days_since_last, ui_in_last_basket, ui_avg_interval, ui_recency_over_interval", "Nắm bắt nhịp tiêu thụ định kỳ của tã, sữa; phát hiện sản phẩm sắp đến hạn mua lại."],
-            ["3. Sở thích Brand/Cat", "6", "ub_buy_count/days, uc2_buy_count/days, uc3_buy_count/days", "Hỗ trợ gợi ý món MỚI (ui_buy_count = 0) nhưng đúng thương hiệu hoặc danh mục quen."],
-            ["4. Hồ sơ & Nhân khẩu", "10", "user_total_baskets/items, user_recency_days, user_avg_price, price_ratio_to_user_avg + 5 cột (gender, province, region, membership, install_app)", "Đo sức mua, độ vừa túi tiền và giải quyết Cold-start bằng 5 trường nhân khẩu học 0% thiếu."],
-            ["5. Sản phẩm & Xu hướng", "11", "item_price, category_l1/2/3, brand_code, age_group_code, gender_target_code, sale_status, item_pop_7d/30d, item_trend_7d_vs_30d", "Phân biệt phân khúc độ tuổi bé, tình trạng kinh doanh và tốc độ tăng trưởng 7 ngày gần nhất."],
-        ],
-        col_widths_cm=[3.2, 0.9, 6.2, 5.7],
-        font_size=9.5,
-    )
-
-    add_h3(doc, "Xử lý biến phân loại, Mất cân bằng nhãn và Kỹ thuật tối ưu RAM")
-    add_bullet(doc, "Mã hóa 11 biến phân loại native:", "Các cột chuỗi (brand, province, region, gender, membership, install_app, age_group, gender_target) được ánh xạ nhất quán sang int16 theo bảng mã sắp xếp cố định và truyền trực tiếp vào tham số categorical_feature của LightGBM (không dùng One-Hot Encoding tránh bùng nổ chiều dữ liệu).")
-    add_bullet(doc, "Xử lý mất cân bằng nhãn (Negative Downsampling 10:1):", "Trên tập Train, giữ 100% các mẫu dương (mua thật) và lấy mẫu ngẫu nhiên có kiểm soát tỷ lệ 10 mẫu âm : 1 mẫu dương (nén 67.46M → 13.96M dòng). Riêng các tập Validation (~70.17M dòng) và Test (~69.05M dòng) luôn giữ nguyên 100% để đánh giá trung thực tuyệt đối. Đối với Early Stopping của Binary, sử dụng eval_metric = ['auc', 'binary_logloss'] với first_metric_only = True vì AUC bất biến trước sự chênh lệch tỷ lệ nhãn nền (9.1% train vs 1.95% val).")
-    add_bullet(doc, "Kỹ thuật ép cân RAM (70.17M dòng chỉ tốn 9.37 GB RAM):", "Áp dụng đồng thời 4 kỹ thuật: (i) Downcasting toàn bộ cột sang float32 / int16 / int8 (không giảm độ chính xác vì LightGBM lượng tử hóa histogram 255 mức); (ii) Loại bỏ hoàn toàn pd.merge() trên bảng 70 triệu dòng — thay bằng tra mảng trực tiếp theo item_idx và tìm kiếm nhị phân np.searchsorted trên khóa ghép int64; (iii) Chỉ truyền val_es vào eval_set khi huấn luyện; (iv) Dự đoán theo khúc 5 triệu dòng/lần (Chunked Prediction).")
-
-    add_h2(doc, "4.4. Chiến lược Final Retrain (Huấn luyện lần 2 trước khi chấm Test)")
-    add_body_p(
-        doc,
-        "Sau khi hoàn tất lựa chọn mô hình chiến thắng (LightGBM LambdaRank) và xác định số cây tối ưu (best_iteration = 675) trên tập Validation (T01/2025), đồ án thực hiện bước Final Retrain trong src/final_test.py: gộp dữ liệu huấn luyện của cả tập Train (nhãn T12/2024) và tập Validation đã giảm mẫu âm 10:1 (nhãn T01/2025) tạo thành 22,820,811 dòng tương ứng 933,587 truy vấn (user, tháng) tách biệt (sử dụng khóa nhóm customer_id × 2 + split_id để không trộn giỏ hai tháng khác nhau). Mô hình được huấn luyện lại với số cây khóa cứng n_estimators = 675 mà hoàn toàn không nhìn vào tập Test, giúp tận dụng thêm dữ liệu hành vi mới nhất sát tháng 02/2025.",
-        indent=0.8,
+        "Lưu ý rằng với số lượng món mua trung bình ~4.1 món/tháng, Recall@10 và NDCG@10 có trần lý thuyết là 1.0 (100%), trong khi Precision@10 bị chặn tự nhiên ở khoảng ~0.41 ngay cả với một mô hình dự đoán hoàn hảo.",
     )
 
     # =========================================================================
-    # CHƯƠNG 5: KẾT QUẢ THỰC NGHIỆM VÀ PHÂN TÍCH CHUYÊN SÂU
+    # SECTION 5: THỰC NGHIỆM VÀ PHÂN TÍCH KẾT QUẢ
     # =========================================================================
-    add_chapter(doc, "CHƯƠNG 5. KẾT QUẢ THỰC NGHIỆM VÀ PHÂN TÍCH CHUYÊN SÂU")
+    add_sec1(doc, "5  Thực Nghiệm và Phân Tích Kết Quả")
 
-    add_h2(doc, "5.1. Môi trường thực nghiệm và Siêu tham số")
-    add_body_p(
+    add_sec2(doc, "5.1  Môi Trường Thực Nghiệm và Cấu Hình")
+    add_p(
         doc,
-        "Toàn bộ thực nghiệm được triển khai trên Google Colab High-RAM (GPU Tesla T4 15 GB VRAM cho huấn luyện PyTorch M²-gp²t và CPU High-RAM 51 GB cho ALS, Item-CF, tạo đặc trưng 70 triệu dòng và huấn luyện LightGBM). Các siêu tham số chính của mô hình cuối cùng: M² (d = 64, γ = 0.7, lr = 0.05, 15 epochs); ALS (64 factors, 15 iters, α = 20); Item-CF (cửa sổ 180 ngày, Top-50 neighbors); LightGBM LambdaRank (learning_rate = 0.06, num_leaves = 63, min_child_samples = 100, subsample = 0.8, colsample_bytree = 0.75, reg_alpha = 0.5, reg_lambda = 2.0, n_estimators = 675).",
-        indent=0.8,
+        "Thực nghiệm được thực hiện trên Google Colab High-RAM (GPU Tesla T4 15 GB cho PyTorch M²-gp²t và CPU High-RAM 51 GB cho ALS, Item-CF, tạo đặc trưng và LightGBM). Siêu tham số chính: M² (d=64, γ=0.7, lr=0.05, 15 epochs); ALS (64 chiều, 15 vòng lặp, α=20); Item-CF (180 ngày, 50 láng giềng); LightGBM LambdaRank (learning_rate=0.06, num_leaves=63, min_child_samples=100, subsample=0.8, colsample_bytree=0.75, reg_alpha=0.5, reg_lambda=2.0, n_estimators=675).",
     )
 
-    add_h2(doc, "5.2. Đánh giá hiệu quả mở rộng phễu lọc Tầng 1 (Stage 1 v1 vs v2)")
-    add_styled_table(
+    add_sec2(doc, "5.2  Hiệu Quả Phễu Lọc Tầng 1 (Stage 1 v1 vs v2)")
+    add_p(
         doc,
-        "Bảng 5.1. So sánh hiệu quả phễu lọc ứng viên Stage 1 v1 (2 nguồn) và Stage 1 v2 (4 nguồn)",
-        ["Tập đánh giá", "Phiên bản", "Pool Recall (ALL)", "Pool Recall (WARM)", "Pool Recall (COLD)", "Avg Cands", "Hit Rate"],
+        "Bảng 5 và Hình 3 cho thấy việc mở rộng Tầng 1 từ 2 nguồn (v1) lên 4 nguồn (v2) nâng trần Pool Recall rõ rệt ở cả tập Validation (+5.63%) lẫn tập Test (+5.97%, từ 42.35% lên 48.32%). Phân tích đóng góp độc quyền (Exclusive Hits) trên tập Validation xác nhận cả 4 nguồn đều mang lại giá trị riêng biệt: M² Top-80 (395,216 lượt trúng độc quyền), Item-CF Top-30 (40,624), Global Pop (39,188), ALS Top-30 (32,747) và Local Pop (10,001), đạt độ phủ danh mục 69.3%.",
+    )
+    add_paper_table(
+        doc,
+        5,
+        "So sánh hiệu quả phễu lọc ứng viên Stage 1 v1 (2 nguồn) và Stage 1 v2 (4 nguồn).",
+        ["Tập dữ liệu", "Phiên bản", "Pool Recall (ALL)", "Pool Recall (WARM)", "Pool Recall (COLD)", "Avg Cands"],
         [
-            ["VAL (650,348 KH)", "Stage 1 v1 (2 nguồn)", "0.4361", "0.5140", "0.1170", "76.9", "0.6937"],
-            ["VAL (650,348 KH)", "Stage 1 v2 (4 nguồn)", "0.4924 (+0.0563)", "0.5765 (+0.0625)", "0.1480 (+0.0310)", "107.9", "0.7307"],
-            ["TEST (644,970 KH)", "Stage 1 v1 (2 nguồn)", "0.4235", "0.5114", "0.0923", "76.6", "—"],
-            ["TEST (644,970 KH)", "Stage 1 v2 (4 nguồn)", "0.4832 (+0.0597)", "0.5767 (+0.0653)", "0.1309 (+0.0386)", "107.1", "—"],
+            ["VAL (650,348 KH)", "Stage 1 v1 (2 nguồn)", "0.4361", "0.5140", "0.1170", "76.9"],
+            ["VAL (650,348 KH)", "Stage 1 v2 (4 nguồn)", "0.4924 (+0.0563)", "0.5765 (+0.0625)", "0.1480 (+0.0310)", "107.9"],
+            ["TEST (644,970 KH)", "Stage 1 v1 (2 nguồn)", "0.4235", "0.5114", "0.0923", "76.6"],
+            ["TEST (644,970 KH)", "Stage 1 v2 (4 nguồn)", "0.4832 (+0.0597)", "0.5767 (+0.0653)", "0.1309 (+0.0386)", "107.1"],
         ],
-        col_widths_cm=[3.0, 3.3, 2.5, 2.5, 2.5, 1.1, 1.1],
-        highlight_last_row=True,
-        font_size=9.5,
+        col_widths_cm=[3.2, 3.4, 2.5, 2.5, 2.5, 1.5],
+        highlight_last=True,
+        font_size=9.2,
     )
-    add_body_p(
-        doc,
-        "Phân tích đóng góp độc quyền (Exclusive Hits — những món mua thật chỉ duy nhất 1 nguồn tìm thấy) trên tập VAL cho thấy cả 4 nguồn đều bổ trợ thực chất chứ không dư thừa: M² Top-80 (395,216 lượt trúng độc quyền), Item-CF Top-30 (40,624), Global Pop (39,188), ALS Top-30 (32,747) và Local Pop (10,001), nâng độ phủ danh mục sản phẩm (Catalog Coverage) đạt 69.3%.",
-        indent=0.8,
-    )
-    add_figure(doc, CHARTS_DIR / "chart_stage1.png", "Hình 5.1. So sánh trần Pool Recall giữa Stage 1 v1 (2 nguồn) và Stage 1 v2 (4 nguồn) trên tập Test.", width_cm=12.0)
+    add_paper_figure(doc, CHARTS_DIR / "chart_stage1.png", 3, "So sánh trần Pool Recall giữa Stage 1 v1 và Stage 1 v2 trên tập Test (T02/2025).", width_cm=11.5)
 
-    add_h2(doc, "5.3. So sánh Stage 2 trên tập Validation: v1 vs v2 Binary vs v2 LambdaRank")
-    add_styled_table(
+    add_sec2(doc, "5.3  So Sánh Tầng 2 Trên Tập Validation (Binary vs LambdaRank)")
+    add_p(
         doc,
-        "Bảng 5.2. Kết quả đối chiếu Stage 2 trên 100% tập Validation (650,348 khách hàng — T01/2025)",
-        ["Mô hình (tập Validation)", "ALL R@10", "ALL NDCG@10", "ALL MAP@10", "WARM R@10", "COLD R@10", "Thời gian train"],
+        "Trên 100% tập Validation (650,348 khách hàng, 70.17 triệu dòng ứng viên — Bảng 6), cả hai mô hình LightGBM v2 (44 đặc trưng) đều vượt mốc 30% Recall@10 và vượt xa Baseline v1 (0.2924). Trong đó, LambdaRank đạt Recall@10 cao nhất (0.3049), Recall@12 cao nhất (0.3189), mạnh nhất ở phân khúc Cold-start (0.0534, +15.5% so với v1) và huấn luyện nhanh gấp 3.4 lần so với Binary (15.3 phút với 675 cây so với 52.4 phút với 1,083 cây). Vì vậy LambdaRank được lựa chọn cho bước Final Retrain trên tập Test.",
+    )
+    add_paper_table(
+        doc,
+        6,
+        "Kết quả đối chiếu trên 100% tập Validation (650,348 khách hàng — T01/2025).",
+        ["Mô hình (Validation)", "ALL R@10", "ALL NDCG@10", "ALL MAP@10", "WARM R@10", "COLD R@10", "Thời gian fit"],
         [
             ["Pop 30d (Baseline 0)", "0.0519", "0.0437", "0.0222", "0.0576", "0.0287", "—"],
             ["POEP (Baseline 0.5)", "0.2384", "0.2193", "0.1593", "0.2903", "0.0287", "—"],
             ["M²-gp²t (Bài báo gốc)", "0.2739", "0.2564", "0.1899", "0.3324", "0.0287", "5.5 phút (T4)"],
             ["LightGBM v1 (19 feat, Binary)", "0.2924", "0.2859", "0.2179", "0.3526", "0.0462", "36.1 phút"],
-            ["LightGBM v2 — Binary (44 feat)", "0.3046", "0.2954", "0.2257", "0.3661", "0.0526", "52.4 phút (1,083 cây)"],
-            ["LightGBM v2 — LambdaRank (44 feat)", "0.3049", "0.2949", "0.2250", "0.3664", "0.0534", "15.3 phút (675 cây)"],
+            ["LightGBM v2 — Binary (44 feat)", "0.3046", "0.2954", "0.2257", "0.3661", "0.0526", "52.4 phút"],
+            ["LightGBM v2 — LambdaRank (44 feat)", "0.3049", "0.2949", "0.2250", "0.3664", "0.0534", "15.3 phút"],
         ],
-        col_widths_cm=[4.8, 1.7, 2.0, 1.9, 1.8, 1.8, 2.0],
-        highlight_last_row=True,
-        font_size=9.2,
-    )
-    add_body_p(
-        doc,
-        "Cả hai phiên bản LightGBM v2 đều phá mốc 30% Recall@10 trên tập Validation và vượt xa Baseline v1 ở mọi nhóm khách hàng. Đặc biệt, LightGBM LambdaRank đạt Recall@10 cao nhất (0.3049), Recall@12 cao nhất (0.3189), giải quyết Cold-start tốt nhất (0.0534, +15.5% so với v1) trong khi tốc độ huấn luyện nhanh gấp 3.4 lần so với Binary (15.3 phút so với 52.4 phút). Vì vậy, LambdaRank (khóa 675 cây) được lựa chọn làm mô hình chính thức cho giai đoạn Final Retrain và đánh giá cuối trên tập Test.",
-        indent=0.8,
+        col_widths_cm=[4.9, 1.7, 1.9, 1.8, 1.7, 1.7, 1.9],
+        highlight_last=True,
+        font_size=9.0,
     )
 
-    add_h2(doc, "5.4. Kết quả cuối cùng trên 100% Tập Test (644,970 KH) — Đối chiếu 9 Phương pháp")
-    add_body_p(
+    add_sec2(doc, "5.4  Kết Quả Đối Chiếu 9 Phương Pháp Trên 100% Tập Test")
+    add_p(
         doc,
-        "Bảng 5.3 trình bày kết quả đánh giá 1 lần duy nhất của 9 phương pháp trên 100% tập Ground Truth độc lập Tháng 02/2025 (644,970 khách hàng: 509,735 Warm và 135,235 Cold).",
-        indent=0.8,
+        "Bảng 7 và Hình 4 báo cáo kết quả chấm điểm độc lập duy nhất 1 lần của 9 phương pháp trên toàn bộ 644,970 khách hàng thật tháng 02/2025. Hệ thống đề xuất Two-Stage v2 FULL đứng đầu tuyệt đối ở mọi chỉ số: Recall@10 = 29.63% (Recall@12 = 30.99%), Precision@10 = 9.82%, NDCG@10 = 28.10% và MAP@10 = 21.45%. Trên nhóm khách hàng cũ (Warm, 509,735 người), mô hình đoán trúng 36.17% giỏ hàng (Recall@12 = 37.73%) — tương đương hơn 1/3 giỏ hàng thật với trung bình ~1.20 món mua thật trong Top-10 giữa 27,332 sản phẩm. Trên nhóm khách hàng mới (Cold-start, 135,235 người), mô hình đạt 4.96%, tăng +66.7% so với Baseline v1 (2.98%) và +54.2% so với Popularity 30 ngày (3.22%).",
     )
-    add_styled_table(
+    add_paper_table(
         doc,
-        "Bảng 5.3. Bảng tổng hợp 9 phương pháp trên 100% tập Test (644,970 khách hàng — T02/2025)",
-        ["STT & Phương pháp", "ALL R@10", "ALL P@10", "ALL NDCG@10", "ALL MAP@10", "WARM R@10", "COLD R@10"],
+        7,
+        "Bảng đối chiếu toàn diện 9 phương pháp trên 100% tập Test (644,970 khách hàng — T02/2025).",
+        ["Phương pháp", "ALL R@10", "ALL P@10", "ALL NDCG@10", "ALL MAP@10", "WARM R@10", "COLD R@10"],
         [
             ["1. Pop 30d (Baseline 0 — 1 tầng)", "0.0508", "0.0231", "0.0468", "0.0250", "0.0557", "0.0322"],
             ["2. Item-CF 180d (1 tầng)", "0.0734", "0.0334", "0.0618", "0.0360", "0.0843", "0.0322"],
-            ["3. ALS Matrix Factorization (1 tầng)", "0.1718", "0.0481", "0.1236", "0.0805", "0.2088", "0.0322"],
+            ["3. ALS (1 tầng)", "0.1718", "0.0481", "0.1236", "0.0805", "0.2088", "0.0322"],
             ["4. POEP (Baseline 0.5 — 1 tầng)", "0.2285", "0.0735", "0.2046", "0.1485", "0.2805", "0.0322"],
-            ["5. Chỉ LightGBM — KHÔNG có M² (Stage 1&2)", "0.2533", "0.0827", "0.2429", "0.1842", "0.3075", "0.0490"],
-            ["6. M²-gp²t (Bài báo gốc — Chỉ M², 1 tầng)", "0.2656", "0.0861", "0.2439", "0.1812", "0.3275", "0.0322"],
-            ["7. Two-Stage v1 (M²+Pop + LGBM 19 feat)", "0.2829", "0.0949", "0.2715", "0.2073", "0.3501", "0.0298"],
-            ["8. Two-Stage v2 — LGBM bỏ 5 đặc trưng M²", "0.2938", "0.0972", "0.2790", "0.2131", "0.3588", "0.0490"],
+            ["5. Chỉ LightGBM — Không có M²", "0.2533", "0.0827", "0.2429", "0.1842", "0.3075", "0.0490"],
+            ["6. M²-gp²t (Bài báo gốc — Chỉ M²)", "0.2656", "0.0861", "0.2439", "0.1812", "0.3275", "0.0322"],
+            ["7. Two-Stage v1 (Baseline 19 feat)", "0.2829", "0.0949", "0.2715", "0.2073", "0.3501", "0.0298"],
+            ["8. Two-Stage v2 — Bỏ 5 đặc trưng M²", "0.2938", "0.0972", "0.2790", "0.2131", "0.3588", "0.0490"],
             ["9. Two-Stage v2 FULL (44 feat, LambdaRank)", "0.2963", "0.0982", "0.2810", "0.2145", "0.3617", "0.0496"],
         ],
-        col_widths_cm=[5.6, 1.7, 1.7, 1.9, 1.7, 1.7, 1.7],
-        highlight_last_row=True,
+        col_widths_cm=[5.5, 1.65, 1.65, 1.85, 1.65, 1.65, 1.65],
+        highlight_last=True,
+        font_size=8.8,
+    )
+    add_paper_figure(doc, CHARTS_DIR / "chart_9methods.png", 4, "So sánh Recall@10 và NDCG@10 của 9 phương pháp trên 100% tập Test (644,970 khách hàng).", width_cm=14.4)
+
+    add_sec2(doc, "5.5  Nghiên Cứu Cắt Bỏ (Ablation Study) và Độ Quan Trọng Đặc Trưng")
+    add_p(
+        doc,
+        "Để định lượng đóng góp thực sự của sự kết hợp M² và kiến trúc Hai tầng, Bảng 8 và Hình 5 đối chiếu mức cải thiện của mô hình đầy đủ so với các cấu hình cắt bỏ từng thành phần:",
+    )
+    add_paper_table(
+        doc,
+        8,
+        "Mức cải thiện (+Δ và +%) của Two-Stage v2 FULL so với các cấu hình đối chứng trên tập Test (nhóm ALL).",
+        ["Phép so sánh Ablation", "Δ Recall@10", "Δ Precision@10", "Δ NDCG@10", "Δ MAP@10"],
+        [
+            ["Full v2 vs Chỉ M²-gp²t (Bài báo gốc)", "+0.0307 (+11.56%)", "+0.0121 (+14.12%)", "+0.0371 (+15.21%)", "+0.0333 (+18.35%)"],
+            ["Full v2 vs Chỉ LightGBM (Không có M²)", "+0.0429 (+16.95%)", "+0.0155 (+18.73%)", "+0.0380 (+15.66%)", "+0.0303 (+16.48%)"],
+            ["Full v2 vs LGBM bỏ 5 đặc trưng M²", "+0.0024 (+0.82%)", "+0.0010 (+0.99%)", "+0.0020 (+0.70%)", "+0.0014 (+0.66%)"],
+            ["Full v2 vs Baseline v1 Two-Stage", "+0.0133 (+4.72%)", "+0.0033 (+3.50%)", "+0.0095 (+3.48%)", "+0.0072 (+3.47%)"],
+        ],
+        col_widths_cm=[5.4, 2.55, 2.55, 2.55, 2.55],
         font_size=9.0,
     )
-    add_figure(doc, CHARTS_DIR / "chart_9methods.png", "Hình 5.2. So sánh trực quan Recall@10 và NDCG@10 của 9 phương pháp trên 100% tập Test.", width_cm=14.8)
-
-    add_body_p(
+    add_paper_figure(doc, CHARTS_DIR / "chart_ablation.png", 5, "Kết quả Ablation Study theo 3 phân khúc ALL, WARM và COLD trên 100% tập Test.", width_cm=15.0)
+    add_p(
         doc,
-        "Về ý nghĩa thực tế: Trên toàn bộ 644,970 khách hàng, hệ thống Two-Stage v2 FULL đoán trúng 29.63% giỏ hàng trong Top-10 (30.99% trong Top-12). Riêng trên 509,735 khách hàng cũ (Warm), hệ thống đạt Recall@10 = 36.17% (Recall@12 = 37.73%) — tức đoán trúng hơn 1/3 giỏ hàng thực tế của khách, tương ứng trung bình 1.20 sản phẩm mua thật trong 10 món gợi ý (Precision@10 = 11.98%) giữa kho 27,332 sản phẩm. Trên 135,235 khách hàng mới tinh (Cold-start), Recall@10 đạt 4.96% (cứ khoảng 6 khách mới hoàn toàn chưa có lịch sử giao dịch vẫn đoán trúng ~1 sản phẩm mua thật trong Top-10).",
-        indent=0.8,
+        "Kết quả khẳng định hai thành phần cộng hưởng chặt chẽ: thiếu M² khiến LightGBM tụt mạnh (-16.95% R@10), trong khi chỉ dùng M² một tầng lại thua hệ thống Hai tầng -11.56% R@10 và -15.21% NDCG@10. Đồng thời, phân tích độ quan trọng đặc trưng (Hình 6 và Bảng 9) cho thấy 5 đặc trưng từ M² đóng góp trực tiếp 59.36% tổng Gain của LightGBM LambdaRank cuối cùng, kết hợp với đặc trưng chu kỳ mua lặp lại (ui_days_since_last: 10.30%), thương hiệu/danh mục (brand_code: 3.82%, category_l3_id: 3.40%) và xu hướng 7 ngày (item_pop_7d: 2.06%).",
     )
-
-    add_h2(doc, "5.5. Nghiên cứu cắt bỏ (Ablation Study): Chứng minh hiệu quả kết hợp M² + Two-Stage")
-    add_styled_table(
+    add_paper_figure(doc, CHARTS_DIR / "chart_fi.png", 6, "Top-10 đặc trưng có tỷ lệ đóng góp Gain (%) cao nhất trong mô hình Final LambdaRank.", width_cm=11.8)
+    add_paper_table(
         doc,
-        "Bảng 5.4. Mức cải thiện (+Δ và +%) của Two-Stage v2 FULL so với các cấu hình đối chứng (nhóm ALL — Test)",
-        ["Phép đối chứng (Ablation Comparison)", "Δ Recall@10", "Δ Precision@10", "Δ NDCG@10", "Δ MAP@10"],
+        9,
+        "Giải thích chi tiết 5 đặc trưng đóng góp cao nhất (~69.1% tổng Gain).",
+        ["Hạng", "Đặc trưng", "Gain (%)", "Vai trò quyết định thứ hạng"],
         [
-            ["Full Two-Stage v2 vs Chỉ M²-gp²t (Bài báo gốc)", "+0.0307 (+11.56%)", "+0.0121 (+14.12%)", "+0.0371 (+15.21%)", "+0.0333 (+18.35%)"],
-            ["Full Two-Stage v2 vs Chỉ LightGBM (Không có M²)", "+0.0429 (+16.95%)", "+0.0155 (+18.73%)", "+0.0380 (+15.66%)", "+0.0303 (+16.48%)"],
-            ["Full Two-Stage v2 vs LGBM bỏ 5 đặc trưng M²", "+0.0024 (+0.82%)", "+0.0010 (+0.99%)", "+0.0020 (+0.70%)", "+0.0014 (+0.66%)"],
-            ["Full Two-Stage v2 vs Baseline v1 Two-Stage", "+0.0133 (+4.72%)", "+0.0033 (+3.50%)", "+0.0095 (+3.48%)", "+0.0072 (+3.47%)"],
+            ["1", "m2_r_hat", "33.48%", "Điểm dự đoán tổng hợp của M²-gp²t — tín hiệu định hướng mạnh nhất."],
+            ["2", "m2_p_ugp", "14.48%", "Tần suất mua lặp lại cá nhân — nắm bắt nhóm sản phẩm tã, sữa quen thuộc."],
+            ["3", "ui_days_since_last", "10.30%", "Số ngày từ lần mua cuối — nhận diện chính xác thời điểm sắp hết hàng theo chu kỳ."],
+            ["4", "m2_rank", "6.23%", "Thứ hạng sản phẩm do M² xếp trong danh sách ứng viên của từng khách hàng."],
+            ["5", "m2_s_tpi", "4.61%", "Điểm chuyển đổi giỏ hàng — nắm bắt nhu cầu chuyển dịch sang sản phẩm mới."],
         ],
-        col_widths_cm=[5.6, 2.6, 2.6, 2.6, 2.6],
+        col_widths_cm=[1.2, 3.5, 1.9, 9.0],
         font_size=9.2,
     )
-    add_figure(doc, CHARTS_DIR / "chart_ablation.png", "Hình 5.3. Biểu đồ Ablation Study theo 3 phân khúc ALL, WARM và COLD trên 100% tập Test.", width_cm=15.5)
 
-    add_body_p(
+    add_sec2(doc, "5.6  Phân Tích Trường Hợp Thực Tế (Case Studies)")
+    add_bullet(doc, "Khách hàng #847735 (Đoán trúng 4/10 món MỚI chưa từng mua):", "Cả 4 sản phẩm trúng trong Top-10 đều có ui_buy_count = 0. Riêng sản phẩm item_idx=25982 bị mô hình LightGBM không có M² đẩy xuống hạng #17 (rớt khỏi Top-10), nhưng nhờ M² chấm hạng #1 nên hệ thống Full v2 đã kéo lên hạng #3 và đoán trúng chính xác.")
+    add_bullet(doc, "Khách hàng #368770 (Cứu các sản phẩm định kỳ bị tụt hạng):", "Đoán trúng 3/10 món thật; trong đó món item_idx=10074 (mua 11 lần) bị bản không M² xếp tận #9 còn món item_idx=25992 rớt ra #11. Hệ thống Full v2 kéo lên #2 và #8 giúp trúng cả hai.")
+    add_bullet(doc, "Khách hàng #497987 (Xếp hạng đầu bảng sắc bén):", "Trúng 3/10 món ngay ở các vị trí #1, #3 và #4, minh chứng hiệu quả tối ưu NDCG@10 của LambdaRank.")
+
+    add_sec2(doc, "5.7  Ứng Dụng Demo Offline Batch Serving và Vòng Đời MLOps")
+    add_p(
         doc,
-        "Kết quả Ablation Study mang lại 3 bằng chứng khoa học vững chắc: (1) Nếu bỏ M² khỏi cả hai tầng và chỉ dùng LightGBM với ALS/Item-CF/Pop, Recall@10 rơi mạnh từ 0.2963 xuống 0.2533 (Warm tụt từ 36.17% xuống 30.75%); (2) Ngược lại, nếu chỉ dùng bài báo gốc M² một tầng mà bỏ Tầng 2 LightGBM, Recall@10 chỉ đạt 0.2656 và hoàn toàn yếu ở Cold-start (0.0322); (3) Riêng trên phân khúc Cold-start, bản Baseline v1 từng bị tụt xuống 0.0298 (thấp hơn cả Pop30d) do thiếu đặc trưng địa phương và nhân khẩu học, trong khi bản v2 FULL nhảy vọt lên 0.0496 (+66.7% so với v1 và +54.2% so với Pop30d).",
-        indent=0.8,
+        "Nhằm chứng minh tính khả thi khi vận hành trên máy trạm cấu hình thấp, chúng tôi hiện thực hóa kiến trúc Offline Batch Pre-computation (src/export_demo_bundle.py & demo/app.py): đóng gói 5,050 khách hàng thật (3,705 Warm; 1,345 Cold) cùng Top-10 gợi ý chấm sẵn, nhãn giải thích tiếng Việt và đáp án thật T02/2025 vào duy nhất 1 tệp SQLite đánh chỉ mục (14.5 MB). Ứng dụng Streamlit chỉ thực hiện truy vấn chỉ mục (< 10ms, 0% tải GPU/PyTorch trên máy khách), hiển thị 2 bảng đối chiếu trực quan (tô Xanh lá dòng khớp, Đỏ dòng không khớp) kèm nút chọn ngẫu nhiên.",
     )
-
-    add_h2(doc, "5.6. Phân tích Độ quan trọng Đặc trưng (Feature Importance)")
-    add_figure(doc, CHARTS_DIR / "chart_fi.png", "Hình 5.4. Top-10 đặc trưng đóng góp Gain cao nhất trong mô hình Final LightGBM LambdaRank.", width_cm=12.2)
-
-    add_styled_table(
+    add_p(
         doc,
-        "Bảng 5.5. Phân tích chi tiết 5 đặc trưng đóng góp cao nhất (~69.1% tổng Gain của mô hình)",
-        ["Hạng", "Tên đặc trưng", "Gain (%)", "Ý nghĩa và vai trò quyết định thứ hạng"],
+        "Đồng thời, chúng tôi cài đặt vòng đời tự cải tiến MLOps gọn nhẹ trong src/mlops_lifecycle.py (quản lý trạng thái bằng registry.json và tích hợp kiểm chứng tương tác ngay tại Tab 3 của ứng dụng Demo), gồm 4 cơ chế cốt lõi tại Bảng 10.",
+    )
+    add_paper_table(
+        doc,
+        10,
+        "Các thành phần vòng đời MLOps đã cài đặt và kiểm chứng trong src/mlops_lifecycle.py.",
+        ["Thành phần / Hàm", "Cơ chế hoạt động", "Kết quả kiểm chứng"],
         [
-            ["1", "m2_r_hat", "33.48%", "Điểm dự đoán tổng hợp của M²-gp²t — đóng vai trò xương sống định hướng xếp hạng."],
-            ["2", "m2_p_ugp", "14.48%", "Tần suất mua lặp lại cá nhân — nắm bắt nhóm sản phẩm tã/sữa trung thành."],
-            ["3", "ui_days_since_last", "10.30%", "Số ngày kể từ lần mua cuối — giúp nhận diện thời điểm sắp hết hàng theo chu kỳ."],
-            ["4", "m2_rank", "6.23%", "Thứ hạng tương đối do M² xếp hạng trong danh sách ứng viên của từng khách."],
-            ["5", "m2_s_tpi", "4.61%", "Điểm chuyển đổi giỏ hàng — phát hiện xu hướng dịch chuyển sang sản phẩm mới."],
+            ["check_drift()", "Giám sát độ lệch Cold-start (> +5%) và mức tụt Recall@10 (> 3%).", "Tự kích hoạt cờ retrain_triggered = True kèm cảnh báo."],
+            ["evaluate_gate()", "Cổng duyệt Champion vs Challenger trên NDCG@10 & Recall@10.", "Tự PROMOTE v2.0 thay v1.0; tự REJECT bản lỗi v2.1-bad."],
+            ["register_candidate_model()", "Lưu lịch sử phiên bản, metrics và trạng thái vào registry.json.", "Đảm bảo truy vết đầy đủ và bảo vệ chất lượng Production."],
+            ["rollback_champion()", "Khôi phục tức thì phiên bản Champion đã lưu kho (ARCHIVED).", "Chuyển về v1.0-lgbm-binary chỉ trong 1 lệnh duy nhất."],
         ],
-        col_widths_cm=[1.2, 3.6, 2.0, 9.2],
-        font_size=10.0,
-    )
-    add_body_p(
-        doc,
-        "Tổng cộng 5 đặc trưng lấy từ mô hình M² (gồm thêm m2_alpha ở ngoài Top-5) đóng góp trực tiếp 59.36% tổng Gain của mô hình LightGBM cuối cùng. 40.64% còn lại đến từ các đặc trưng hành vi chu kỳ (ui_days_since_last, ui_recency_over_interval, user_recency_days), sở thích thương hiệu/danh mục (brand_code: 3.82%, category_l3_id: 3.40%, category_l2_id: 2.42%), xu hướng 7 ngày gần nhất (item_pop_7d: 2.06%) và nhân khẩu học (province_code, membership_code).",
-        indent=0.8,
-    )
-
-    add_h2(doc, "5.7. Phân tích trường hợp thực tế (Case Studies trên tập Test)")
-    add_body_p(
-        doc,
-        "Kiểm tra định tính trực tiếp trên danh sách gợi ý Top-10 của các khách hàng thật trong tháng 02/2025 minh họa rõ cơ chế cộng hưởng giữa M² và LightGBM:",
-        indent=0.8,
-    )
-    add_bullet(doc, "Trường hợp 1 — Khách hàng #847735 (Khám phá 4/10 món MỚI hoàn toàn):", "Hệ thống đoán trúng 4/10 sản phẩm khách mua thật trong T02/2025 và cả 4 sản phẩm đó đều có ui_buy_count = 0 (khách chưa từng mua trước đó). Đáng chú ý, sản phẩm item_idx=25982 nếu bỏ M² sẽ bị LightGBM xếp tận hạng #17 (rớt khỏi Top-10), nhưng nhờ M² chấm hạng #1 nên hệ thống Full v2 đã kéo lên hạng #3 và đoán trúng chính xác.")
-    add_bullet(doc, "Trường hợp 2 — Khách hàng #368770 (Cứu các món định kỳ bị tụt hạng):", "Trúng 3/10 món thật; trong đó món item_idx=10074 (đã mua 11 lần) bị mô hình không M² đẩy xuống #9 còn món item_idx=25992 bị đẩy rớt ra #11. Nhờ tín hiệu đồng thuận đa nguồn + M², Full v2 kéo lên #2 và #8 giúp trúng cả hai.")
-    add_bullet(doc, "Trường hợp 3 — Khách hàng #497987 (Tái xếp hạng chuẩn vị trí đầu bảng):", "Trúng 3/10 món ngay ở các vị trí đầu bảng (#1, #3, #4), phản ánh đúng khả năng tối ưu trực tiếp NDCG@10 của LambdaRank.")
-
-    # =========================================================================
-    # CHƯƠNG 6: DEMO OFFLINE BATCH SERVING VÀ VÒNG ĐỜI MLOPS
-    # =========================================================================
-    add_chapter(doc, "CHƯƠNG 6. TRIỂN KHAI DEMO OFFLINE BATCH SERVING VÀ VÒNG ĐỜI MLOPS")
-
-    add_h2(doc, "6.1. Kiến trúc Offline Batch Serving cho máy cấu hình thấp")
-    add_body_p(
-        doc,
-        "Vì quá trình chấm điểm toàn bộ 69 triệu dòng ứng viên bằng LightGBM tốn hàng chục phút trên CPU, các hệ thống khuyến nghị thực tế không bao giờ chạy suy luận trực tiếp mô hình AI nặng mỗi khi khách hàng mở ứng dụng. Đồ án hiện thực hóa mô hình Offline Batch Pre-computation gồm 2 bước tách biệt:",
-        indent=0.8,
-    )
-    add_bullet(doc, "Pha Offline (src/export_demo_bundle.py & Notebook 07):", "Chạy 1 lần sau khi chấm điểm tập Test, trích xuất 5,050 khách hàng thật phân tầng (3,705 khách Warm và 1,345 khách Cold) kèm hồ sơ, 10 sản phẩm mua gần nhất, Top-10 gợi ý chấm sẵn, nhãn giải thích lý do bằng tiếng Việt (Explainability Tags) và đáp án Ground Truth T02/2025 vào duy nhất 1 tệp SQLite đánh chỉ mục (concung_demo.db, dung lượng 14.5 MB).")
-    add_bullet(doc, "Pha Online (demo/app.py — Streamlit):", "Giao diện chỉ thực hiện truy vấn chỉ mục (SQLite Index Lookup), không cần cài PyTorch, LightGBM hay GPU trên laptop demo. Thời gian phản hồi thực tế đo được dưới 10 mili-giây (< 10ms) với 3 tab chức năng: (1) Tra cứu 2 bảng song song Gợi ý Top-10 vs Thực tế Ground Truth (tô màu Xanh lá cho dòng khớp, Đỏ cho dòng không khớp) kèm nút chọn ngẫu nhiên minh bạch; (2) Biểu đồ tương tác 9 phương pháp & Feature Importance; (3) Kiểm chứng tương tác vòng đời MLOps.")
-
-    add_h2(doc, "6.2. Hiện thực hóa Vòng đời Tự cải tiến MLOps (src/mlops_lifecycle.py)")
-    add_body_p(
-        doc,
-        "Trong bán lẻ Mẹ & Bé, phân phối dữ liệu liên tục thay đổi theo mùa vụ, chương trình khuyến mãi, sản phẩm mới và quá trình lớn lên của trẻ. Để hệ thống không bị suy giảm hiệu năng theo thời gian, đồ án cài đặt vòng đời MLOps gọn nhẹ, minh bạch trong src/mlops_lifecycle.py (quản lý trạng thái bằng tệp registry.json) gồm 4 cơ chế đã kiểm thử thành công:",
-        indent=0.8,
-    )
-    add_styled_table(
-        doc,
-        "Bảng 6.1. Các thành phần MLOps đã cài đặt và kiểm chứng trong src/mlops_lifecycle.py",
-        ["Hàm / Thành phần", "Cơ chế hoạt động", "Kết quả kiểm chứng thực tế"],
-        [
-            ["check_drift()", "So sánh tỷ lệ Cold-start và Recall@10 kỳ mới so với mốc chuẩn (ngưỡng cảnh báo: Cold-start > +5% hoặc Recall giảm > 3%).", "Tự bật cờ retrain_triggered = True kèm lý do cụ thể khi tụt chất lượng."],
-            ["evaluate_gate()", "Cổng kiểm duyệt Champion vs Challenger dựa trên thước đo chính NDCG@10 (≥ Champion) và ngưỡng bảo vệ Recall@10.", "Tự PROMOTE v2.0 (NDCG +0.00946) thay v1.0; tự REJECT bản lỗi v2.1-bad (-0.03808)."],
-            ["register_candidate_model()", "Ghi nhận đầy đủ phiên bản, mốc dữ liệu, metrics, quyết định Gate vào registry.json và lưu kho bản Champion cũ (ARCHIVED).", "Đảm bảo 100% truy vết lịch sử và không bao giờ đưa mô hình kém lên Production."],
-            ["rollback_champion()", "Khôi phục ngay lập tức phiên bản Champion gần nhất đã lưu kho trong 1 lệnh duy nhất.", "Chuyển đổi tức thì về v1.0-lgbm-binary và cập nhật trạng thái trong registry.json."],
-        ],
-        col_widths_cm=[4.2, 6.4, 5.4],
-        font_size=9.5,
-    )
-    add_body_p(
-        doc,
-        "Các thành phần MLOps này được tích hợp trực tiếp vào Tab 3 của ứng dụng demo/app.py cho phép người dùng kéo thanh trượt giả lập trôi dữ liệu (Drift), bấm thử nạp mô hình ứng viên tốt/xấu và thực hiện Rollback trực quan ngay trên trình duyệt. Khi triển khai ở quy mô doanh nghiệp thực tế, khung lõi này có thể kết nối trực tiếp với Apache Airflow (lên lịch huấn luyện lại định kỳ hàng tháng), MLflow Tracking Server, Redis Cluster (lưu Cache Top-20 cho toàn bộ 4.57 triệu tài khoản) và hệ thống A/B Testing trực tuyến.",
-        indent=0.8,
+        col_widths_cm=[4.2, 6.1, 5.3],
+        font_size=9.2,
     )
 
     # =========================================================================
-    # CHƯƠNG 7: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+    # SECTION 6: KẾT LUẬN
     # =========================================================================
-    add_chapter(doc, "CHƯƠNG 7. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN")
-
-    add_h2(doc, "7.1. Tổng kết các kết quả đạt được")
-    add_body_p(
+    add_sec1(doc, "6  Kết Luận")
+    add_p(
         doc,
-        "Đồ án đã hoàn thành toàn bộ mục tiêu đề ra từ khâu kỹ thuật dữ liệu lớn, nghiên cứu và cài đặt bài báo khoa học, xây dựng kiến trúc khuyến nghị Hai tầng nâng cấp, đánh giá thực nghiệm quy mô lớn cho tới đóng gói sản phẩm Demo và vòng đời MLOps:",
-        indent=0.8,
+        "Trong báo cáo này, chúng tôi đã xây dựng và đánh giá trọn vẹn một Hệ thống Khuyến nghị Giỏ hàng Tiếp theo theo kiến trúc Hai tầng cho dữ liệu bán lẻ sản phẩm cho em bé quy mô lớn (38.49 triệu giao dịch sạch, 2.57 triệu khách hàng, 27,332 sản phẩm). Bằng việc kết hợp mô hình M²-gp²t (tối ưu Sparse GPU nhanh 7.5 lần), 3 nguồn ứng viên bổ trợ (ALS, Item-CF 180 ngày, Popularity Toàn quốc/Địa phương) cùng 44 đặc trưng chuyên biệt và mô hình học xếp hạng LightGBM LambdaRank, hệ thống đạt kết quả vượt trội trên 100% tập kiểm tra độc lập tháng 02/2025 (644,970 khách hàng): Recall@10 = 29.63%, NDCG@10 = 28.10% (khách hàng cũ đạt 36.17% — đoán trúng hơn 1/3 giỏ hàng; khách hàng mới đạt 4.96%). Nghiên cứu cắt bỏ (Ablation Study) trên 9 phương pháp khẳng định sự kết hợp Hai tầng vượt +11.56% so với chỉ dùng bài báo gốc M² và vượt +16.95% so với chỉ dùng LightGBM không có M². Hệ thống cũng đã được đóng gói thành ứng dụng Demo Offline Batch Serving (< 10ms) và tích hợp vòng đời tự cải tiến MLOps (Drift Monitoring, Champion-vs-Challenger Gate và Rollback).",
     )
-    add_bullet(doc, "Xử lý thành công dữ liệu thực tế quy mô lớn:", "Làm sạch 38.49 triệu giao dịch Con Cưng (6/6 Sanity Checks PASS), tối ưu huấn luyện M²-gp²t trên Sparse GPU nhanh gấp 7.5 lần và xử lý 70 triệu dòng × 44 đặc trưng chỉ trong 9.37 GB RAM.")
-    add_bullet(doc, "Đạt kết quả vượt trội và được kiểm chứng chặt chẽ:", "Trên 100% tập Test độc lập 644,970 khách hàng (T02/2025), mô hình Two-Stage v2 FULL đạt Recall@10 = 29.63%, NDCG@10 = 28.10% (Warm Recall@10 = 36.17% — đoán trúng hơn 1/3 giỏ hàng; Cold Recall@10 = 4.96%). Ablation Study trên 9 phương pháp khẳng định sự kết hợp M² + Two-Stage LightGBM vượt +11.56% so với chỉ dùng bài báo gốc M² và vượt +16.95% so với chỉ dùng LightGBM không có M².")
-    add_bullet(doc, "Sẵn sàng triển khai thực tiễn:", "Đóng gói ứng dụng Demo Offline Batch Serving (< 10ms, 14.5 MB) chạy mượt trên laptop cấu hình yếu cùng module vòng đời tự cải tiến MLOps (src/mlops_lifecycle.py).")
-
-    add_h2(doc, "7.2. Hạn chế còn tồn tại")
-    add_bullet(doc, "Chưa khai thác thông tin văn bản tên/mô tả sản phẩm:", "Các sản phẩm mới nhập kho chưa từng phát sinh lượt mua (Item Cold-start) hiện chưa có vector biểu diễn ngữ nghĩa để kết nối với lịch sử khách hàng.")
-    add_bullet(doc, "Hành vi chuyển đổi độ tuổi bé mới được học ở mức giỏ hàng tổng hợp:", "M² và Item-CF đã nắm bắt tốt chuyển đổi giữa các sản phẩm phổ biến, nhưng chưa mô hình hóa rõ ràng chuỗi tuổi thực tế theo tháng của trẻ sơ sinh (0–3M → 3–6M → 6–12M).")
-    add_bullet(doc, "Chưa có đánh giá trực tuyến (Online A/B Testing):", "Mọi đánh giá hiện thực hiện ngoại tuyến (Offline Evaluation) trên lịch sử tháng 02/2025, chưa đo trực tiếp tỷ lệ nhấp chuột (CTR) và chuyển đổi doanh thu (CVR) trên ứng dụng thật.")
-
-    add_h2(doc, "7.3. Hướng phát triển tương lai")
-    add_bullet(doc, "Mô hình hóa vòng đời độ tuổi bé bằng Transformer tuần tự:", "Bổ sung mô hình SASRec hoặc BERT4Rec vào Tầng 1 để học chính xác chuỗi chuyển đổi giai đoạn phát triển của bé (tã size S → M → L, sữa số 1 → số 2 → ăn dặm).")
-    add_bullet(doc, "Giải quyết Item Cold-start bằng mô hình ngôn ngữ tiếng Việt (PhoBERT):", "Trích xuất embedding ngữ nghĩa từ tên, thành phần và mô tả sản phẩm giúp gợi ý ngay lập tức các mã hàng mới lên kệ.")
-    add_bullet(doc, "Tổ hợp đa mô hình xếp hạng (Ranking Ensemble):", "Kết hợp điểm chuẩn hóa giữa LightGBM Binary (mạnh thứ hạng đầu bảng Warm), LightGBM LambdaRank (mạnh Recall & Cold-start) và CatBoost để nâng cao hơn nữa hiệu năng Tầng 2.")
-    add_bullet(doc, "Hoàn thiện hạ tầng MLOps doanh nghiệp:", "Tích hợp Apache Airflow, MLflow Tracking, Redis Serving và chạy A/B Testing trực tuyến để khép kín vòng phản hồi người dùng thực tế.")
+    add_p(doc, "Hướng phát triển trong tương lai:", bold_prefix="", indent=0.0, space_after=3)
+    add_bullet(doc, "Mô hình hóa vòng đời độ tuổi em bé:", "Bổ sung các mô hình chuỗi tuần tự (SASRec / BERT4Rec) vào Tầng 1 nhằm dự đoán chính xác thời điểm chuyển đổi theo tháng tuổi (tã size S → M → L, sữa số 1 → số 2 → ăn dặm).")
+    add_bullet(doc, "Xử lý sản phẩm mới nhập kho (Item Cold-start):", "Sử dụng mô hình ngôn ngữ tiếng Việt (PhoBERT) trích xuất vector ngữ nghĩa từ tên và mô tả sản phẩm để gợi ý ngay các sản phẩm mới chưa có lượt mua.")
+    add_bullet(doc, "Tổ hợp xếp hạng & Đánh giá trực tuyến:", "Kết hợp Ensemble giữa LightGBM Binary, LambdaRank và CatBoost, đồng thời triển khai Apache Airflow, Redis và A/B Testing trực tuyến để khép kín vòng phản hồi người dùng.")
 
     # =========================================================================
-    # TÀI LIỆU THAM KHẢO
+    # TÀI LIỆU THAM KHẢO (Exact style of Team10_Final_Report.pdf)
     # =========================================================================
-    add_chapter(doc, "TÀI LIỆU THAM KHẢO")
+    add_sec1(doc, "Tài liệu")
     refs = [
-        "[1] B. Peng, Z. Ren, S. Parthasarathy, and X. Ning, \"M²: Mixed Models with Preferences, Popularities and Transitions for Next-Basket Recommendation,\" IEEE Transactions on Knowledge and Data Engineering (TKDE), vol. 35, no. 4, pp. 4033–4045, 2023.",
-        "[2] G. Ke et al., \"LightGBM: A Highly Efficient Gradient Boosting Decision Tree,\" Advances in Neural Information Processing Systems (NeurIPS), vol. 30, pp. 3146–3154, 2017.",
-        "[3] C. J. C. Burges, \"From RankNet to LambdaRank to LambdaMART: An Overview,\" Microsoft Research Technical Report MSR-TR-2010-82, 2010.",
-        "[4] Y. Hu, Y. Koren, and C. Volinsky, \"Collaborative Filtering for Implicit Feedback Datasets,\" Proceedings of the 8th IEEE International Conference on Data Mining (ICDM), pp. 263–272, 2008.",
-        "[5] P. Covington, J. Adams, and E. Sargin, \"Deep Neural Networks for YouTube Recommendations,\" Proceedings of the 10th ACM Conference on Recommender Systems (RecSys), pp. 191–198, 2016.",
-        "[6] B. Sarwar, G. Karypis, J. Konstan, and J. Riedl, \"Item-Based Collaborative Filtering Recommendation Algorithms,\" Proceedings of the 10th International Conference on World Wide Web (WWW), pp. 285–295, 2001.",
-        "[7] W.-C. Kang and J. McAuley, \"Self-Attentive Sequential Recommendation (SASRec),\" IEEE International Conference on Data Mining (ICDM), pp. 197–206, 2018.",
-        "[8] D. Sculley et al., \"Hidden Technical Debt in Machine Learning Systems,\" Advances in Neural Information Processing Systems (NeurIPS), vol. 28, 2015.",
+        "[1] Peng, B., Ren, Z., Parthasarathy, S., & Ning, X. (2023). M²: Mixed Models with Preferences, Popularities and Transitions for Next-Basket Recommendation. IEEE Transactions on Knowledge and Data Engineering (TKDE), 35(4), 4033–4045.",
+        "[2] Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y. (2017). LightGBM: A Highly Efficient Gradient Boosting Decision Tree. Advances in Neural Information Processing Systems (NeurIPS), 30, 3146–3154.",
+        "[3] Burges, C. J. C. (2010). From RankNet to LambdaRank to LambdaMART: An Overview. Microsoft Research Technical Report MSR-TR-2010-82.",
+        "[4] Hu, Y., Koren, Y., & Volinsky, C. (2008). Collaborative Filtering for Implicit Feedback Datasets. Proceedings of the 8th IEEE International Conference on Data Mining (ICDM), 263–272.",
+        "[5] Covington, P., Adams, J., & Sargin, E. (2016). Deep Neural Networks for YouTube Recommendations. Proceedings of the 10th ACM Conference on Recommender Systems (RecSys), 191–198.",
+        "[6] Sarwar, B., Karypis, G., Konstan, J., & Riedl, J. (2001). Item-Based Collaborative Filtering Recommendation Algorithms. Proceedings of the 10th International Conference on World Wide Web (WWW), 285–295.",
+        "[7] Kang, W.-C., & McAuley, J. (2018). Self-Attentive Sequential Recommendation (SASRec). IEEE International Conference on Data Mining (ICDM), 197–206.",
+        "[8] Sculley, D., Holt, G., Golovin, D., Davydov, E., Phillips, T., Ebner, D., Chaudhary, V., Young, M., Crespo, J.-F., & Dennison, D. (2015). Hidden Technical Debt in Machine Learning Systems. Advances in Neural Information Processing Systems (NeurIPS), 28.",
     ]
     for rtxt in refs:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        p.paragraph_format.left_indent = Cm(0.8)
-        p.paragraph_format.first_line_indent = Cm(-0.8)
-        p.paragraph_format.line_spacing = 1.3
-        p.paragraph_format.space_after = Pt(6)
+        p.paragraph_format.left_indent = Cm(0.75)
+        p.paragraph_format.first_line_indent = Cm(-0.75)
+        p.paragraph_format.line_spacing = 1.22
+        p.paragraph_format.space_after = Pt(4.5)
         r = p.add_run(rtxt)
-        r.font.name = "Times New Roman"
-        r.font.size = Pt(12)
-        r.font.color.rgb = TEXT_DARK
+        r.font.name = FONT
+        r.font.size = Pt(10.5)
+        r.font.color.rgb = INK
 
     OUT_DOCX.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(OUT_DOCX))
-    print(f"Successfully generated {OUT_DOCX} ({OUT_DOCX.stat().st_size / 1024:.1f} KB)")
+    print(f"Successfully generated paper-style report: {OUT_DOCX} ({OUT_DOCX.stat().st_size / 1024:.1f} KB)")
     return OUT_DOCX
 
 
 if __name__ == "__main__":
-    build_report()
+    build_paper_report()
