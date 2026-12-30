@@ -421,7 +421,7 @@ def build_deck() -> Path:
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
-    TOTAL = 15
+    TOTAL = 16
 
     # =========================================================================
     # SLIDE 1: TRANG BÌA (Gọn gàng, tên GVHD ở trên & to hơn tên SV)
@@ -705,11 +705,29 @@ Thành phần 2 là S_TPI (mạng ed-Trans): tổng hợp các giỏ hàng quá 
 Thành phần 3 là trọng số cá nhân α_u đi qua hàm sigmoid: tự động học riêng cho từng người dựa trên độ dài lịch sử và mức độ đa dạng giỏ hàng.""")
 
     # =========================================================================
-    # SLIDE 9 (MỚI): HUẤN LUYỆN M² & SỰ PHỐI HỢP 4 NGUỒN STAGE 1
+    # SLIDE 9 (MỚI): SƠ ĐỒ KIẾN TRÚC GỐC TỪ BÀI BÁO M² (PENG ET AL.)
+    # =========================================================================
+    s9_arch = prs.slides.add_slide(blank)
+    add_chrome(
+        s9_arch, 9, TOTAL, "05 • KIẾN TRÚC M² (PAPER)",
+        "Sơ đồ Kiến trúc Gốc của Mô hình M²-gp²t",
+        "Minh họa luồng xử lý từ chuỗi giỏ hàng lịch sử đến điểm dự đoán (Peng et al., IEEE TKDE).",
+    )
+    add_rounded_box(s9_arch, Inches(0.65), Inches(1.80), Inches(12.03), Inches(5.05), WHITE, border_color=BORDER)
+    paper_img = OUT_DIR / "assets" / "m2_paper_architecture.png"
+    img_w = Inches(11.65)
+    img_h = Inches(11.65 * 820 / 2000)  # preserve 2000x820 aspect ratio (~4.78 in)
+    s9_arch.shapes.add_picture(str(paper_img), Inches(0.84), Inches(1.94), width=img_w, height=img_h)
+    set_notes(s9_arch, """[5:25 – 5:45 | 20 giây]
+Đây là sơ đồ kiến trúc gốc trong bài báo của Peng và cộng sự (IEEE TKDE).
+Từ chuỗi giỏ hàng lịch sử bên trái, mô hình tách thành 2 nhánh: nhánh dưới UGP đo sở thích lặp lại, nhánh trên ed-Trans có suy giảm thời gian γ để học chuyển đổi món mới, và khối gating weights ở giữa tự học trọng số α để trộn ra điểm dự đoán cuối cùng r̂.""")
+
+    # =========================================================================
+    # SLIDE 10: HUẤN LUYỆN M² & SỰ PHỐI HỢP 4 NGUỒN STAGE 1
     # =========================================================================
     s9_syn = prs.slides.add_slide(blank)
     add_chrome(
-        s9_syn, 9, TOTAL, "06 • HUẤN LUYỆN & ĐA NGUỒN",
+        s9_syn, 10, TOTAL, "06 • HUẤN LUYỆN & ĐA NGUỒN",
         "Huấn luyện M² & Vai trò 4 Nguồn Ứng viên",
         "Cách M² học dự đoán giỏ hàng kế tiếp và lý do cần kết hợp thêm 3 nguồn bổ trợ.",
     )
@@ -752,7 +770,7 @@ M² một mình đã phủ được tới 53.6% giỏ hàng khách cũ trong Top
     # =========================================================================
     s8 = prs.slides.add_slide(blank)
     add_chrome(
-        s8, 10, TOTAL, "06 • MINH HỌA M²",
+        s8, 11, TOTAL, "06 • MINH HỌA M²",
         "Giải thích 3 Yếu tố của M² qua Ví dụ Thực tế",
         "Cách mô hình M² hiểu thói quen mua tã, sữa của từng bậc phụ huynh cho sản phẩm em bé.",
     )
@@ -795,7 +813,7 @@ Và α_u tự điều chỉnh: chị Lan trung thành hãng cũ sẽ có α ≈ 
     # =========================================================================
     s9 = prs.slides.add_slide(blank)
     add_chrome(
-        s9, 11, TOTAL, "07 • TẦNG 2 — ĐẶC TRƯNG",
+        s9, 12, TOTAL, "07 • TẦNG 2 — ĐẶC TRƯNG",
         "Tỷ lệ Đóng góp & Top-5 Đặc trưng Quan trọng",
         "LightGBM LambdaRank kết hợp 44 đặc trưng; 5 đặc trưng dẫn đầu chiếm ~69% sức mạnh mô hình.",
     )
@@ -827,7 +845,7 @@ Và α_u tự điều chỉnh: chị Lan trung thành hãng cũ sẽ có α ≈ 
     # =========================================================================
     s10 = prs.slides.add_slide(blank)
     add_chrome(
-        s10, 12, TOTAL, "08 • KẾT QUẢ THỰC NGHIỆM",
+        s10, 13, TOTAL, "08 • KẾT QUẢ THỰC NGHIỆM",
         "So sánh 9 Phương pháp trên 100% Tập Test",
         "Đánh giá công bằng trên 644,970 khách hàng thật của tháng 02/2025 (final_groundtruth).",
     )
@@ -846,7 +864,7 @@ Two-Stage v2 FULL đạt cao nhất ở mọi thước đo: Recall@10 = 29.63%, 
     # =========================================================================
     s11 = prs.slides.add_slide(blank)
     add_chrome(
-        s11, 13, TOTAL, "09 • ĐÁNH GIÁ KẾT HỢP",
+        s11, 14, TOTAL, "09 • ĐÁNH GIÁ KẾT HỢP",
         "Hiệu quả Kết hợp M² và Hệ thống Hai tầng",
         "Đối chiếu trực tiếp giữa Chỉ M², Chỉ LightGBM (không M²), Two-Stage v1 và Two-Stage v2.",
     )
@@ -866,7 +884,7 @@ Biểu đồ Ablation Study khẳng định rõ: bỏ M² (chỉ dùng LightGBM)
     # =========================================================================
     s12 = prs.slides.add_slide(blank)
     add_chrome(
-        s12, 14, TOTAL, "10 • MLOPS",
+        s12, 15, TOTAL, "10 • MLOPS",
         "Vòng đời Tự Cải Tiến Mô hình (MLOps)",
         "Cài đặt gọn nhẹ trong src/mlops_lifecycle.py giúp hệ thống tự giám sát và cập nhật an toàn.",
     )
