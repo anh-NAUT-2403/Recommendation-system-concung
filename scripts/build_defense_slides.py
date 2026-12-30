@@ -713,11 +713,28 @@ Thành phần 3 là trọng số cá nhân α_u đi qua hàm sigmoid: tự độ
         "Sơ đồ Kiến trúc Gốc của Mô hình M²-gp²t",
         "Minh họa luồng xử lý từ chuỗi giỏ hàng lịch sử đến điểm dự đoán (Peng et al., IEEE TKDE).",
     )
-    add_rounded_box(s9_arch, Inches(0.65), Inches(1.80), Inches(12.03), Inches(5.05), WHITE, border_color=BORDER)
+    # Left: original paper architecture figure (601x540)
+    add_rounded_box(s9_arch, Inches(0.65), Inches(1.80), Inches(5.90), Inches(5.05), WHITE, border_color=BORDER)
     paper_img = OUT_DIR / "assets" / "m2_paper_architecture.png"
-    img_w = Inches(11.65)
-    img_h = Inches(11.65 * 820 / 2000)  # preserve 2000x820 aspect ratio (~4.78 in)
-    s9_arch.shapes.add_picture(str(paper_img), Inches(0.84), Inches(1.94), width=img_w, height=img_h)
+    img_h = Inches(4.75)
+    img_w = Inches(4.75 * 601 / 540)  # ~5.29 in
+    img_left = Inches(0.65) + (Inches(5.90) - img_w) / 2
+    s9_arch.shapes.add_picture(str(paper_img), img_left, Inches(1.95), width=img_w, height=img_h)
+
+    # Right: concise 4-step reading guide for Fig. 2 (M²-gp²t)
+    add_rounded_box(s9_arch, Inches(6.80), Inches(1.80), Inches(5.88), Inches(5.05), WHITE, border_color=BORDER)
+    add_text(s9_arch, Inches(7.05), Inches(2.00), Inches(5.40), Inches(0.38),
+             "Cách đọc nhanh Fig. 2 (M²-gp²t)", size=15, bold=True, color=ROSE)
+    add_bullets(
+        s9_arch, Inches(7.05), Inches(2.50), Inches(5.40), Inches(4.15),
+        [
+            ("1. Input Baskets:", "Chuỗi giỏ hàng lịch sử b(1)...b(T−1) của từng khách hàng."),
+            ("2. Nhánh UGP (xanh dương):", "Tính sở thích mua lặp lại (p) cho các sản phẩm cũ quen thuộc."),
+            ("3. Nhánh ed-Trans (xanh lá):", "Gom giỏ có suy giảm thời gian γ, qua Encoder (W) → Decoder (A, Softmax) ra điểm chuyển đổi món mới (s)."),
+            ("4. Gating weights (vàng) → r̂:", "Hàm Sigmoid (σ) học trọng số α riêng cho từng khách để trộn nhánh cũ (p) và món mới (s)."),
+        ],
+        size=12.0, space_after=10,
+    )
     set_notes(s9_arch, """[5:25 – 5:45 | 20 giây]
 Đây là sơ đồ kiến trúc gốc trong bài báo của Peng và cộng sự (IEEE TKDE).
 Từ chuỗi giỏ hàng lịch sử bên trái, mô hình tách thành 2 nhánh: nhánh dưới UGP đo sở thích lặp lại, nhánh trên ed-Trans có suy giảm thời gian γ để học chuyển đổi món mới, và khối gating weights ở giữa tự học trọng số α để trộn ra điểm dự đoán cuối cùng r̂.""")
